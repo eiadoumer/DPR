@@ -1,0 +1,14 @@
+# secrets: never commit
+kaggle.json
+kaggle_token.txt
+access_token
+*.env
+# local junk
+__pycache__/
+.pytest_cache/
+*.pyc
+# dataset files and model weights stay on Kaggle
+*.png
+*.zip
+cases*.csv
+!results/**/cases.csv

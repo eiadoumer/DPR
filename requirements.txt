@@ -1,0 +1,7 @@
+# local use (building cases, scoring, tests); Kaggle already has torch
+pandas>=2.0
+transformers>=4.51
+accelerate
+pillow
+pytest
+kaggle>=2.0

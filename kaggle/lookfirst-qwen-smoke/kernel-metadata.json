@@ -1,0 +1,17 @@
+{
+  "id": "eiadoumer/lookfirst-qwen-smoke",
+  "title": "lookfirst-qwen-smoke",
+  "code_file": "lookfirst-qwen-smoke.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "raddar/chest-xrays-indiana-university"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

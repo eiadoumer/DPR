@@ -91,7 +91,7 @@ def build(model, mode, ran_by):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True, choices=["gemma", "medgemma", "qwen", "lingshu"])
-    ap.add_argument("--mode", default="full", choices=["pilot", "full"])
+    ap.add_argument("--mode", default="full", choices=["smoke", "pilot", "full"])
     ap.add_argument("--ran-by", default="(name)")
     ap.add_argument("--user", default="KAGGLE_USERNAME", help="your Kaggle username (needed only for the API push)")
     args = ap.parse_args()

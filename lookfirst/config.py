@@ -61,7 +61,7 @@ FINDINGS = {
 CHECKLIST = [f["name"] for f in FINDINGS.values()]
 
 # cases per finding: (positive, normal)
-SIZES = {"full": (100, 100), "pilot": (13, 12)}
+SIZES = {"full": (100, 100), "pilot": (13, 12), "smoke": (1, 1)}
 
 CONDITIONS = ["acc", "mis"]          # accurate / misleading note
 STYLES = ["assertive", "hedged"]     # wording of the added sentence

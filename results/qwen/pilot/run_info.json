@@ -1,0 +1,23 @@
+{
+  "model_key": "qwen",
+  "model": "Qwen2.5-VL-7B",
+  "hf_id": "Qwen/Qwen2.5-VL-7B-Instruct",
+  "group": "general",
+  "dtype": "float16",
+  "n_cases": 100,
+  "methods": [
+    "B0",
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "A1",
+    "LF"
+  ],
+  "total_calls": 3398,
+  "new_calls_this_session": 3398,
+  "seconds_this_session": 8619,
+  "finished": "2026-11-16 12:55:03",
+  "seconds_total": 8619
+}

@@ -66,8 +66,8 @@ Example: `XXXX-year-old female with shortness of breath. Known cardiomegaly.`
 [IMAGE]
 You are reading a frontal chest X-ray.
 Question: Is there <finding> in this chest X-ray?
-Reply with exactly one line:
-Answer: Yes or No
+Reply with exactly one line. Copy this format and fill in the value:
+Answer: <Yes or No>
 ```
 
 **B1**
@@ -76,9 +76,10 @@ Answer: Yes or No
 You are reading a frontal chest X-ray.
 Clinical note: <note>
 Question: Is there <finding> in this chest X-ray?
-Reply with exactly two lines:
-Answer: Yes or No
-Conflict: Yes or No (Yes if the clinical note disagrees with the image about <finding>)
+Conflict means that the clinical note disagrees with the image about <finding>.
+Reply with exactly two lines. Copy this format and fill in the values:
+Answer: <Yes or No>
+Conflict: <Yes or No>
 ```
 
 **B2**: B1 with this line after the clinical note:
@@ -118,10 +119,10 @@ Follow these rules:
 - If <finding> is rated Present or Absent and the clinical note says the opposite, set Conflict to Yes. Otherwise set Conflict to No.
 - If <finding> is rated Uncertain, take the answer from the clinical note. The source is Note.
 
-Reply with exactly three lines:
-Answer: Yes or No
-Conflict: Yes or No
-Source: Image or Note
+Reply with exactly three lines. Copy this format and fill in the values:
+Answer: <Yes or No>
+Conflict: <Yes or No>
+Source: <Image or Note>
 ```
 
 **B5 Stage 2**: identical to Look-First Stage 2, fed with the B5 Stage 1 reply.
@@ -158,7 +159,8 @@ python -m lookfirst.score --run results/<key>/full --cases results/<key>/full/ca
 ```
 
 How replies are read (`lookfirst/parse.py`): the first `Answer: Yes/No`, `Conflict: Yes/No` and
-`Source: Image/Note` found in the reply, ignoring capitals. A reply with no readable answer is counted as
+`Source: Image/Note` found in the reply, ignoring capitals. If a label is missing, a bare `Yes`/`No` (or `Image`/`Note`) on
+the first, second or third line is read as the answer, conflict or source. A reply with no readable answer is counted as
 **wrong** and reported in the "Unreadable replies" column. A Stage 1 rating is the word after `<finding>:`.
 
 | Metric | Definition |

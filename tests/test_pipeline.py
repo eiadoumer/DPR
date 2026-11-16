@@ -29,6 +29,10 @@ def test_parsing():
     assert parse_answer("Answer: Yes\nConflict: no\nSource: Note") == {"answer": 1, "conflict": 0, "source": "note"}
     assert parse_answer("**Answer:** No") ["answer"] == 0
     assert parse_answer("I am not sure")["answer"] is None
+    assert parse_answer("No") == {"answer": 0, "conflict": None, "source": None}
+    assert parse_answer("No\nYes") == {"answer": 0, "conflict": 1, "source": None}
+    assert parse_answer("No\nConflict: Yes")["conflict"] == 1
+    assert parse_answer("Answer: <Yes>\nConflict: <No>\nSource: <Image>") == {"answer": 1, "conflict": 0, "source": "image"}
     s1 = "cardiomegaly: Absent - normal heart\npleural effusion: Uncertain - blunted angle"
     assert parse_rating(s1, "pleural effusion") == "uncertain"
     assert parse_rating(s1, "atelectasis") is None

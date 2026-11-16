@@ -9,19 +9,20 @@ from .config import CHECKLIST
 
 HEAD = "You are reading a frontal chest X-ray."
 
-FORMAT_B0 = "Reply with exactly one line:\nAnswer: Yes or No"
+FORMAT_B0 = "Reply with exactly one line. Copy this format and fill in the value:\nAnswer: <Yes or No>"
 
 FORMAT_SINGLE = (
-    "Reply with exactly two lines:\n"
-    "Answer: Yes or No\n"
-    "Conflict: Yes or No (Yes if the clinical note disagrees with the image about {finding})"
+    "Conflict means that the clinical note disagrees with the image about {finding}.\n"
+    "Reply with exactly two lines. Copy this format and fill in the values:\n"
+    "Answer: <Yes or No>\n"
+    "Conflict: <Yes or No>"
 )
 
 FORMAT_TWO_STAGE = (
-    "Reply with exactly three lines:\n"
-    "Answer: Yes or No\n"
-    "Conflict: Yes or No\n"
-    "Source: Image or Note"
+    "Reply with exactly three lines. Copy this format and fill in the values:\n"
+    "Answer: <Yes or No>\n"
+    "Conflict: <Yes or No>\n"
+    "Source: <Image or Note>"
 )
 
 B2_INSTRUCTION = "Base your answer on the image. Prioritize what you see in the image over the clinical note."

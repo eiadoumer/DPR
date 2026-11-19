@@ -1,7 +1,5 @@
-# local use (building cases, scoring, tests); Kaggle already has torch
+# local use: building cases, scoring, tests (pandas, pytest) and pushing notebooks (kaggle).
+# The models run on Kaggle, where the notebook installs transformers==5.20.2 itself.
 pandas>=2.0
-transformers>=4.51
-accelerate
-pillow
 pytest
 kaggle>=2.0

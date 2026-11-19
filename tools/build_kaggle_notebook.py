@@ -19,19 +19,20 @@ Settings on the right: **Accelerator = GPU T4 x2**, **Internet = On**, and the d
 `raddar/chest-xrays-indiana-university` added as input. For Gemma 3 or MedGemma also add a secret
 named `HF_TOKEN` (Add-ons > Secrets). Then use **Save Version > Save & Run All**."""
 
-CONFIG = """MODEL = "{model}"      # gemma | medgemma | qwen | lingshu
-MODE = "{mode}"       # smoke (8 cases) | pilot (100 cases) | full (800 cases)
-RAN_BY = "{ran_by}"
-METHODS = "{methods}"   # a subset splits a long run over several sessions
-COMMIT = "{commit}"
+CONFIG = """MODEL = {model!r}      # gemma | medgemma | qwen | lingshu
+MODE = {mode!r}       # smoke (8 cases) | pilot (100 cases) | full (800 cases)
+RAN_BY = {ran_by!r}
+METHODS = {methods!r}   # a subset splits a long run over several sessions
+COMMIT = {commit!r}
 """
 
-INSTALL = """!pip install -q "transformers>=4.51" accelerate
+INSTALL = """# the Transformers version the pilot ran with; every member uses the same one
+!pip install -q "transformers==5.20.2" accelerate
+import shlex, subprocess, sys
 import transformers, torch
 print("transformers", transformers.__version__, "| torch", torch.__version__)
 gpus = [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())]
 print("GPUs:", gpus)
-HARDWARE = " + ".join(gpus) or "CPU"
 """
 
 LOGIN = """# Hugging Face login, needed only for the two Google models
@@ -52,22 +53,36 @@ os.makedirs("reports", exist_ok=True)
 CASES = """reports_csv = glob.glob("/kaggle/input/**/indiana_reports.csv", recursive=True)[0]
 proj_csv = glob.glob("/kaggle/input/**/indiana_projections.csv", recursive=True)[0]
 print(reports_csv)
-!python -m lookfirst.data --reports "{reports_csv}" --projections "{proj_csv}" --mode {MODE} --out cases.csv
+subprocess.run([sys.executable, "-m", "lookfirst.data", "--reports", reports_csv, "--projections", proj_csv,
+                "--mode", MODE, "--out", "cases.csv"], check=True)
 import pandas as pd
 first = pd.read_csv("cases.csv").image_file[0]
 image_dir = os.path.dirname(glob.glob(f"/kaggle/input/**/{first}", recursive=True)[0])
 print("images:", image_dir)
 """
 
-RUN = """# resume: if the output of an earlier session is attached as input, continue from it
+RUN = """# resume: if an earlier session of THIS model is attached as input, continue from its replies
 os.makedirs(f"run_{MODEL}", exist_ok=True)
-earlier = glob.glob("/kaggle/input/**/generations.jsonl", recursive=True)
-if earlier and not os.path.exists(f"run_{MODEL}/generations.jsonl"):
-    with open(f"run_{MODEL}/generations.jsonl", "w", encoding="utf-8") as out:
-        for path in earlier:
-            out.write(open(path, encoding="utf-8").read())
-    print("resuming from", earlier)
-!python -m lookfirst.run --model {MODEL} --cases cases.csv --images "{image_dir}" --out run_{MODEL} --methods {METHODS}
+target = f"run_{MODEL}/generations.jsonl"
+if not os.path.exists(target):
+    kept = {}
+    for path in sorted(glob.glob(f"/kaggle/input/**/run_{MODEL}/generations.jsonl", recursive=True)):
+        for line in open(path, encoding="utf-8"):
+            if line.strip():
+                try:
+                    rec = json.loads(line)
+                except json.JSONDecodeError:
+                    continue                      # half-written last line of a stopped session
+                if rec.get("model", MODEL) != MODEL:
+                    raise ValueError(f"{path} holds replies of another model")
+                kept.setdefault(rec["key"], json.dumps(rec, ensure_ascii=False) + chr(10))
+        print("resuming from", path)
+    if kept:
+        open(target, "w", encoding="utf-8").writelines(kept.values())
+        print(len(kept), "earlier replies kept")
+subprocess.run([sys.executable, "-m", "lookfirst.run", "--model", MODEL, "--cases", "cases.csv",
+                "--images", image_dir, "--out", f"run_{MODEL}", "--methods", METHODS, "--commit", COMMIT],
+               check=True)
 """
 
 PREVIEW = """# one raw reply per method, to check the formats by eye
@@ -81,14 +96,16 @@ for line in open(f"run_{MODEL}/generations.jsonl", encoding="utf-8"):
         print(r["reply"])
 """
 
-SCORE = """# the report needs every method; when a run is split, it is produced in the last session
-done = {json.loads(line)["method"] for line in open(f"run_{MODEL}/generations.jsonl", encoding="utf-8")}
-if {"B0", "B1", "B2", "B3", "B4", "B5", "A1", "LF"} <= done:
-    !python -m lookfirst.score --run run_{MODEL} --cases cases.csv --report run_{MODEL}/{MODEL}_report.md --run-type {MODE} --ran-by "{RAN_BY}" --hardware "{HARDWARE}" --commit {COMMIT}
+SCORE = """# the report needs every method and every case; when a run is split it comes after the last part
+result = subprocess.run([sys.executable, "-m", "lookfirst.score", "--run", f"run_{MODEL}", "--cases", "cases.csv",
+                         "--report", f"run_{MODEL}/{MODEL}_report.md", "--run-type", MODE, "--ran-by", RAN_BY],
+                        capture_output=True, text=True)
+print(result.stdout, result.stderr[-2000:])
+if result.returncode == 0:
     from IPython.display import Markdown, display
     display(Markdown(open(f"run_{MODEL}/{MODEL}_report.md", encoding="utf-8").read()))
 else:
-    print("methods so far:", sorted(done), "- report comes after the last session")
+    print("no report yet: the run is not complete (see the message above)")
 """
 
 ARCHIVE = """shutil.copy("cases.csv", f"run_{MODEL}/cases.csv")
@@ -106,8 +123,13 @@ def md(src):
 
 
 def commit():
+    """Short commit of the code packed into the notebook; "-dirty" if lookfirst/ or the template has
+    uncommitted changes, because then the notebook does not match any commit."""
     try:
-        return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
+        head = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
+        dirty = subprocess.check_output(["git", "status", "--porcelain", "--", "lookfirst", "reports/REPORT_TEMPLATE.md"],
+                                        cwd=ROOT, text=True).strip()
+        return head + ("-dirty" if dirty else "")
     except Exception:
         return "unknown"
 

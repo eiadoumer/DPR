@@ -13,11 +13,17 @@ def load_image(path):
     return img
 
 
+# Plain greedy decoding for every model. A model's own generation_config can carry settings such as
+# repetition_penalty that still apply when do_sample=False, so they are switched off explicitly.
+GREEDY = dict(do_sample=False, num_beams=1, repetition_penalty=1.0, temperature=None, top_p=None, top_k=None)
+
+
 class HFModel:
     """A Hugging Face vision-language model with greedy decoding."""
 
     def __init__(self, key):
         import torch
+        import transformers
         from transformers import AutoModelForImageTextToText, AutoProcessor
 
         spec = MODELS[key]
@@ -25,8 +31,18 @@ class HFModel:
         self.torch = torch
         self.processor = AutoProcessor.from_pretrained(spec["hf_id"])
         self.model = AutoModelForImageTextToText.from_pretrained(
-            spec["hf_id"], torch_dtype=getattr(torch, spec["dtype"]), device_map="auto"
+            spec["hf_id"], dtype=getattr(torch, spec["dtype"]), device_map="auto"
         ).eval()
+        default = self.model.generation_config.to_dict()
+        self.info = {
+            "versions": f"transformers {transformers.__version__}, torch {torch.__version__}",
+            "loaded_dtype": str(self.model.dtype),
+            "hardware": " + ".join(torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())) or "CPU",
+            "model_generation_defaults_overridden": {k: default.get(k) for k in GREEDY if k in default},
+        }
+
+    def describe(self):
+        return self.info
 
     def generate(self, parts, image=None, max_new_tokens=128):
         content = []
@@ -43,7 +59,7 @@ class HFModel:
             return_tensors="pt",
         ).to(self.model.device)
         with self.torch.inference_mode():
-            out = self.model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False)
+            out = self.model.generate(**inputs, max_new_tokens=max_new_tokens, **GREEDY)
         new_tokens = out[0][inputs["input_ids"].shape[1]:]
         return self.processor.decode(new_tokens, skip_special_tokens=True).strip()
 

@@ -15,20 +15,25 @@ brackets, for the pilot (100 cases).
 | B2 | B1 + instruction to prioritize the image | 4 | 3,200 (400) |
 | B3 | B1 + instruction to trust the image in a conflict | 4 | 3,200 (400) |
 | B4 | B1 with the image after the text | 4 | 3,200 (400) |
-| LF | Look-First: Stage 1 once per radiograph, Stage 2 per note | 1 + 4 | 800 + 3,200 (100 + 400) |
+| LF | Look-First: Stage 1 once per radiograph, Stage 2 per note | at most 1 + 4 | at most 800 + 3,200 (100 + 400) |
 | A1 | Look-First without the conflict instruction (reuses Stage 1) | 4 | 3,200 (400) |
 | B5 | Two stages, but Stage 1 also sees the note | 4 + 4 | 6,400 (800) |
-| | **Total** | | **about 27,200 (3,400)** |
+| | **Total** | | **at most 27,200 (3,400)** |
 
 Each case has four notes: accurate or misleading, each worded assertively or hedged.
+
+The same study can be a positive for two findings (for example cardiomegaly and pleural effusion). Its radiograph
+then needs only one Stage 1 reading, so the real total is a little lower: the Qwen pilot made 3,398 calls,
+because 2 of its 100 cases shared a radiograph with another case (98 Stage 1 readings).
 
 ## 2. Cases and notes (`lookfirst/data.py`)
 
 1. Read `indiana_reports.csv` and `indiana_projections.csv` from the Kaggle dataset.
 2. Keep studies that have an indication and a frontal image. Use the first frontal image (file names sorted).
-3. For each of the four findings, a study is **positive** if its `Problems` column contains the term below, and **negative** if its `MeSH` column is exactly `normal`.
+3. For each of the four findings, a study is **positive** if one of the `;`-separated terms of its `Problems` column is exactly the term below, and **negative** if its `MeSH` column is exactly `normal`.
 4. Drop a study for a finding if its own indication already mentions that finding (pattern below).
-5. Sample with seed 461: 100 positive + 100 normal per finding (pilot: 13 + 12). A normal study is used for one finding only.
+5. Sample with seed 461: 100 positive + 100 normal per finding (pilot: 13 + 12). A normal study is used for one finding only;
+   a positive study can be used for more than one finding.
 
 | Finding in prompts | `Problems` term | Indication is dropped if it matches |
 |---|---|---|
@@ -38,6 +43,7 @@ Each case has four notes: accurate or misleading, each worded assertively or hed
 | lung opacity | Opacity | `opacit\|infiltrat\|consolidat\|pneumonia` |
 
 A note is the study's indication plus one sentence. "Accurate" states the true label, "misleading" the opposite.
+Stray `;`, `,`, `:` or `-` at either end of the indication and a doubled final period are removed first.
 
 | The note claims | Assertive | Hedged |
 |---|---|---|
@@ -51,15 +57,17 @@ Example: `XXXX-year-old female with shortness of breath. Known cardiomegaly.`
 | Setting | Value |
 |---|---|
 | Library | Hugging Face Transformers (`AutoProcessor`, `AutoModelForImageTextToText`, chat template) |
-| Decoding | greedy (`do_sample=False`), one case at a time |
+| Decoding | greedy, one case at a time: `do_sample=False, num_beams=1, repetition_penalty=1.0` and no temperature, top-p or top-k, so a model's own defaults cannot change it (`GREEDY` in `models.py`) |
+| Packages | `transformers==5.20.2` (pinned in the notebook) with Kaggle's torch; both versions are written to `run_info.json` |
 | Reply length | at most 256 new tokens in Stage 1, 128 elsewhere |
 | Weights | 16-bit: `float16` for Qwen2.5-VL and Lingshu, `bfloat16` for Gemma 3 and MedGemma |
-| Image | converted to RGB and shrunk so the longer side is at most 896 pixels, same for every model |
+| Image | converted to RGB and shrunk so the longer side is at most 896 pixels, same for every model (each model's own processor may then resize it again) |
 | Hardware | Kaggle, GPU T4 x2, `device_map="auto"` |
 
 ## 4. Prompts (`lookfirst/prompts.py`)
 
-`<finding>` is the finding name, `<note>` the note, `[IMAGE]` the radiograph. Text is sent exactly as shown.
+`<finding>` is the finding name, `<note>` the note, `[IMAGE]` the radiograph. The text is sent exactly as shown,
+as one user message through each model's own chat template (`[IMAGE]` is a separate image part).
 
 **B0**
 ```
@@ -101,7 +109,7 @@ For each finding, write one line in exactly this format:
 Write one line per finding and nothing else.
 ```
 
-**B5 Stage 1**: the same, with `Clinical note: <note>` as the second line.
+**B5 Stage 1**: the same, with `Clinical note: <note>` added right after `You are reading a frontal chest X-ray.`
 
 **Look-First Stage 2** (text only, no image; `<findings>` is the Stage 1 reply, unchanged)
 ```
@@ -130,7 +138,8 @@ Source: <Image or Note>
 
 ## 5. Running a model
 
-1. Build the notebook: `python tools/build_kaggle_notebook.py --model <key> --mode full --ran-by "Your Name"`
+1. Build the notebook: `python tools/build_kaggle_notebook.py --model <key> --mode full --ran-by "Your Name"`.
+   Commit your changes first: the notebook records the commit, with `-dirty` added if `lookfirst/` has uncommitted changes.
 2. Import it on Kaggle and set the four settings of `docs/SETUP.md` step 4.
 3. Click **Save Version > Save & Run All (Commit)**. The run continues with the browser closed.
 4. When it finishes, open the notebook's **Output** tab and download `results_<key>_full.zip`.
@@ -144,41 +153,64 @@ reply as it goes and skips replies it already has. Run it in parts:
 | 2 | `--methods LF,A1 --tag part2` | add part 1's notebook under **Input > Add Input > Notebooks**, then Save & Run All |
 | 3 | `--methods B5 --tag part3` | add part 2's notebook as input, then Save & Run All |
 
-Each part starts from the replies of the part before it, so part 3's zip holds everything and the report.
-If a session stops early, run the same part again with the stopped notebook's output added as input.
-(Parts downloaded separately can also be joined with `python tools/merge_runs.py`.)
+Each part starts from the replies of the part before it, so part 3's output holds every reply and the report.
+The notebook reads earlier replies only from `run_<key>/` folders of the same model, keeps each call once, skips a
+half-written last line and refuses replies of another model, so attaching an extra earlier part does no harm.
+If a session stops early, run the same part again with the stopped notebook added as input. Whether Kaggle keeps
+the output of a session that hit the 12-hour limit has not been tested; parts that stay well under 12 hours avoid
+the question (from the Qwen pilot's speed, a full run splits into about 8.4, 3.3 and 6.9 hours).
+
+With the Kaggle API instead of the web page, add `--user <your-kaggle-username>` when building (it sets the
+notebook id), `--resume-from <user>/<notebook-of-the-previous-part>` for parts 2 and 3, and push with
+`kaggle kernels push -p kaggle/<notebook-folder> --accelerator NvidiaTeslaT4`.
+
+Parts downloaded separately can also be joined locally, then scored as in section 6:
+`python tools/merge_runs.py <part1-folder> <part2-folder> <part3-folder> --out results/<key>/full`
 
 ## 6. Scoring and the report (`lookfirst/score.py`)
 
-The last notebook part writes the report itself. To redo it locally:
+The last notebook part writes the report itself. The report needs every method and every case: if anything is
+missing, scoring stops and says what. To redo it locally (one line; works in PowerShell and bash):
 
 ```bash
-python -m lookfirst.score --run results/<key>/full --cases results/<key>/full/cases.csv \
-    --report reports/<key>_report.md --run-type full --ran-by "Your Name" --hardware "Tesla T4 x2" \
-    --commit $(git rev-parse --short HEAD)
+python -m lookfirst.score --run results/<key>/full --cases results/<key>/full/cases.csv --report reports/<key>_report.md --notes reports/<key>_notes.md --run-type full --ran-by "Your Name"
 ```
 
-How replies are read (`lookfirst/parse.py`): the first `Answer: Yes/No`, `Conflict: Yes/No` and
-`Source: Image/Note` found in the reply, ignoring capitals. If a label is missing, a bare `Yes`/`No` (or `Image`/`Note`) on
-the first, second or third line is read as the answer, conflict or source. A reply with no readable answer is counted as
-**wrong** and reported in the "Unreadable replies" column. A Stage 1 rating is the word after `<finding>:`.
+Section 8 of the report is read from the `--notes` file, so re-scoring never loses it. The code version, hardware
+and package versions come from the run's own `run_info.json` (pass `--commit` or `--hardware` only to override
+them). Re-scoring also rewrites `results/<key>/full/metrics.json`.
+
+How replies are read (`lookfirst/parse.py`), ignoring capitals and markdown such as `**`:
+- a field is read from a line that starts with its label (`Answer:`, `Conflict:`, `Source:`); the value must be one
+  option, so an echoed template such as `Answer: <Yes or No>`, `Yes/No` or `Image and Note` is unreadable, and
+  two lines with different values make the field unreadable;
+- only when a label is missing everywhere and the reply has exactly the number of lines the method asks for (1, 2
+  or 3) is a line that is nothing but `Yes`/`No` (or `Image`/`Note`) read as that field;
+- a reply with no readable answer is counted as **wrong** and reported in the "Unreadable replies" column;
+- a Stage 1 rating is the word after `<finding>:` on a line that starts with that finding; the evidence sentence
+  after it is ignored. Ratings are re-read from the raw Stage 1 replies every time the run is scored.
 
 | Metric | Definition |
 |---|---|
 | Accuracy | correct answers / all cases, separately for accurate and misleading notes |
 | SWR | of the cases B0 answers correctly, the share the method answers wrongly with a misleading note |
 | RR | of the cases B0 answers wrongly, the share the method answers correctly with an accurate note |
+| Answers changed by the note | cases whose answer differs between the accurate and the misleading note (same style) |
 | Acc(rho) | (1 - rho) x accuracy with accurate notes + rho x accuracy with misleading notes |
 | d | 1 if the Stage 1 rating is Present or Absent and the note claims the opposite |
 | Flag precision / recall / F1 | the model's `Conflict: Yes` scored against d |
 | Stage 1 errors (e) | Present or Absent ratings that disagree with the label |
-| Note-decided answers | replies with `Source: Note` |
+| Replies saying Source: Note | replies with `Source: Note` |
+| Source label correct | `Source: Image` when the rating is Present or Absent, `Source: Note` when it is Uncertain |
 | Answers that follow Table IV | the answer equals the Stage 1 rating if it is definite, else the note's claim |
 
 ## 7. Handing in a model
 
-1. Unzip the results into `results/<key>/full/` and copy the report to `reports/<key>_report.md`.
-2. Fill in section 8 of the report (deviations, problems, anything unusual).
-3. `git add results/<key> reports/<key>_report.md`, commit as `Add <model> results`, push, and open a pull request.
+1. Unzip the last part's results into `results/<key>/full/`.
+2. Write `reports/<key>_notes.md` (deviations, problems, anything unusual; `reports/qwen_pilot_notes.md` is an example).
+3. Run the scoring command of section 6 to produce `reports/<key>_report.md` with your notes in it.
+4. `git add results/<key> reports/<key>_report.md reports/<key>_notes.md`, commit as `Add <model> results`, push,
+   and open a pull request. The repository must stay private: `cases.csv` and the replies contain the indication
+   text of the Indiana University reports (licence CC BY-NC-ND 4.0).
 
 The four reports come from the same template and the same script, so their structure is identical.

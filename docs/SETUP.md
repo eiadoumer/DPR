@@ -1,7 +1,7 @@
 # Setup guide (one page)
 
-Every team member does the same steps. Nothing is installed on your laptop except Git and Python,
-and the models never run locally: they run on Kaggle's free GPUs.
+Every team member does the same steps. The models never run on your laptop: they run on Kaggle's free GPUs.
+Locally you only need Git and Python 3.10 or newer, to run the tests, build notebooks and score results.
 
 ## 1. Accounts (10 minutes, once)
 
@@ -32,18 +32,20 @@ pip install -r requirements.txt
 python -m pytest tests
 ```
 
-The last command must print `4 passed`. It checks the whole pipeline with a fake model, so it needs no GPU.
+The last command must print `9 passed`. It checks the whole pipeline with a fake model, so it needs no GPU.
+Locally only `pandas` and `pytest` are needed for this; `kaggle` is only for pushing notebooks with the API.
 
 ## 4. Kaggle notebook settings
 
-Build the notebook for your model (replace the model key and your name):
+Build the notebook for your model (replace the model key and your name). A full run is split into three
+parts (`docs/WORKFLOW.md`, section 5), and each part is its own notebook:
 
 ```bash
-python tools/build_kaggle_notebook.py --model lingshu --mode full --ran-by "Your Name"
+python tools/build_kaggle_notebook.py --model lingshu --mode full --ran-by "Your Name" --methods B0,B1,B2,B3,B4 --tag part1
 ```
 
 On kaggle.com choose **Create > New Notebook > File > Import Notebook** and upload
-`kaggle/lookfirst-<model>-full/lookfirst-<model>-full.ipynb`. Then set, in the right-hand panel:
+`kaggle/lookfirst-<model>-full-part1/lookfirst-<model>-full-part1.ipynb`. Then set, in the right-hand panel:
 
 | Setting | Value |
 |---|---|
@@ -54,13 +56,14 @@ On kaggle.com choose **Create > New Notebook > File > Import Notebook** and uplo
 
 ## 5. Dataset
 
-Nothing to download. The Indiana University chest X-ray collection (3,851 reports, 7,466 images) is the
-Kaggle dataset you attached in step 4. The notebook reads `indiana_reports.csv`, `indiana_projections.csv`
-and the PNG images directly. Licence: CC BY-NC-ND 4.0, so do not re-upload the images or reports anywhere.
+Nothing to download. The Indiana University chest X-ray collection (3,851 reports, 7,466 images, checked on
+2026-11-15) is the Kaggle dataset you attached in step 4. The notebook reads `indiana_reports.csv`,
+`indiana_projections.csv` and the PNG images directly. Licence: CC BY-NC-ND 4.0. Never publish the images or
+reports. Results committed to the repo contain the indication text of the reports, so the repo must stay private.
 
 ## 6. Limits to plan around
 
-- Kaggle gives **30 GPU-hours per week** and **12 hours per session**. One full model run is larger than one session, so follow the "split run" steps in `docs/WORKFLOW.md`.
-- Run one model per person at a time. Do not change any prompt or setting; if something fails, write it in section 8 of the report and tell the team.
+- Kaggle gives **30 GPU-hours per week** and **12 hours per session**. From the Qwen pilot, one full model run needs about 19 GPU-hours, so it takes three sessions and most of one person's weekly quota.
+- Run one model per person at a time. Do not change any prompt or setting; if something fails, write it in your notes file (section 8 of the report) and tell the team.
 
-Next: `docs/WORKFLOW.md`.
+Next: `docs/WORKFLOW.md`, then `docs/HANDOVER.md` for the current state of the project.

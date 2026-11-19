@@ -22,7 +22,11 @@ TEMPLATES = {
 
 
 def make_note(indication, finding_name, stated, style):
-    text = " ".join(str(indication).split())
+    if not isinstance(indication, str) or not indication.strip():
+        raise ValueError("a note needs a non-empty indication")
+    text = " ".join(indication.split())
+    text = re.sub(r"^[\s;,:\-]+|[\s;,:\-]+$", "", text)    # stray ";", "," or "-" at either end
+    text = re.sub(r"\.{2,}$", ".", text)                    # "PPD.." -> "PPD."
     if text and text[-1] not in ".!?":
         text += "."
     sentence = TEMPLATES[(style, stated)].format(f=finding_name, F=finding_name.capitalize())
@@ -46,6 +50,7 @@ def load_studies(reports_csv, projections_csv=None):
 
 def build_cases(studies, mode="full", seed=SEED):
     n_pos, n_neg = SIZES[mode]
+    studies = studies.sort_values("uid").reset_index(drop=True)   # same cases whatever the input order
     is_normal = studies["MeSH"].str.strip().str.lower() == "normal"
     used_normals = set()
     rows = []

@@ -2,13 +2,20 @@
 kaggle.json
 kaggle_token.txt
 access_token
+*token*.txt
+secrets.json
 *.env
+.env
 # local junk
 __pycache__/
 .pytest_cache/
+.ipynb_checkpoints/
+.venv/
 *.pyc
-# dataset files and model weights stay on Kaggle
-*.png
+# dataset images and downloaded archives stay on Kaggle
+*.dcm.png
+images/
 *.zip
+# locally built case files; the cases of a real run are kept with its results
 cases*.csv
 !results/**/cases.csv

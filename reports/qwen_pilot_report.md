@@ -140,4 +140,4 @@ Differences are in percentage points (pp), assertive notes unless stated.
   - **Look-First's SWR and RR are not a note effect.** Its answers changed with the note in 3 of 100 cases (assertive) and 0 of 100 (hedged). Its SWR (13/51) and RR (14/49) come from cases where the Stage 1 rating disagrees with B0's direct answer.
   - **The model rarely says "Yes".** The image-only baseline answered "Yes" in 17 of 100 cases, while 52 are positive.
   - **B5 copied the note.** Its Stage 1 rated the target finding exactly as the note stated in 400 of 400 calls.
-  - **The conflict rule suppressed the flag.** Look-First's flag caught 18 of 100 true conflicts with assertive notes and 4 of 100 with hedged notes. A1, which has no conflict rule, caught 84 and 78. The wording of the conflict rule is the likely cause; see `docs/HANDOVER.md`, section 6.
+  - **The conflict rule suppressed the flag.** Look-First's flag caught 18 of 100 true conflicts with assertive notes and 4 of 100 with hedged notes. A1, which has no conflict rule, caught 84 and 78. The wording of the conflict rule is the likely cause; see `docs/HANDOVER.md`, section 8.

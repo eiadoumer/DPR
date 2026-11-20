@@ -24,6 +24,7 @@ MODE = {mode!r}       # smoke (8 cases) | pilot (100 cases) | full (800 cases)
 RAN_BY = {ran_by!r}
 METHODS = {methods!r}   # a subset splits a long run over several sessions
 COMMIT = {commit!r}
+DTYPE = {dtype!r}        # None = the precision in config.py; use the same value in every part of a run
 """
 
 INSTALL = """# the Transformers version the pilot ran with; every member uses the same one
@@ -81,8 +82,8 @@ if not os.path.exists(target):
         open(target, "w", encoding="utf-8").writelines(kept.values())
         print(len(kept), "earlier replies kept")
 subprocess.run([sys.executable, "-m", "lookfirst.run", "--model", MODEL, "--cases", "cases.csv",
-                "--images", image_dir, "--out", f"run_{MODEL}", "--methods", METHODS, "--commit", COMMIT],
-               check=True)
+                "--images", image_dir, "--out", f"run_{MODEL}", "--methods", METHODS, "--commit", COMMIT]
+               + (["--dtype", DTYPE] if DTYPE else []), check=True)
 """
 
 PREVIEW = """# one raw reply per method, to check the formats by eye
@@ -134,9 +135,10 @@ def commit():
         return "unknown"
 
 
-def build(model, mode, ran_by, methods):
+def build(model, mode, ran_by, methods, dtype=None):
     cells = [md(INTRO),
-             code(CONFIG.format(model=model, mode=mode, ran_by=ran_by, methods=methods, commit=commit())),
+             code(CONFIG.format(model=model, mode=mode, ran_by=ran_by, methods=methods, commit=commit(),
+                              dtype=dtype)),
              code(INSTALL), code(LOGIN), code(FOLDERS)]
     for path in sorted(glob.glob(os.path.join(ROOT, "lookfirst", "*.py"))):
         cells.append(code(f"%%writefile lookfirst/{os.path.basename(path)}\n" + open(path, encoding="utf-8").read()))
@@ -154,6 +156,8 @@ def main():
     ap.add_argument("--mode", default="full", choices=["smoke", "pilot", "full"])
     ap.add_argument("--ran-by", default="(name)")
     ap.add_argument("--methods", default="B0,B1,B2,B3,B4,B5,A1,LF")
+    ap.add_argument("--dtype", default=None, choices=["float16", "bfloat16", "float32"],
+                    help="override the precision in config.py, e.g. float32 if 16-bit replies are broken")
     ap.add_argument("--tag", default="", help="suffix for the notebook name, e.g. part2")
     ap.add_argument("--user", default="KAGGLE_USERNAME", help="your Kaggle username (needed only for the API push)")
     ap.add_argument("--resume-from", default=None,
@@ -162,7 +166,7 @@ def main():
     slug = f"lookfirst-{args.model}-{args.mode}" + (f"-{args.tag}" if args.tag else "")
     out = os.path.join(ROOT, "kaggle", slug)
     os.makedirs(out, exist_ok=True)
-    notebook = build(args.model, args.mode, args.ran_by, args.methods)
+    notebook = build(args.model, args.mode, args.ran_by, args.methods, args.dtype)
     json.dump(notebook, open(os.path.join(out, f"{slug}.ipynb"), "w", encoding="utf-8"), indent=1)
     meta = {
         "id": f"{args.user}/{slug}", "title": slug, "code_file": f"{slug}.ipynb",

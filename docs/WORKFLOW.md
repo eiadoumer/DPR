@@ -30,17 +30,24 @@ because 2 of its 100 cases shared a radiograph with another case (98 Stage 1 rea
 
 1. Read `indiana_reports.csv` and `indiana_projections.csv` from the Kaggle dataset.
 2. Keep studies that have an indication and a frontal image. Use the first frontal image (file names sorted).
-3. For each of the four findings, a study is **positive** if one of the `;`-separated terms of its `Problems` column is exactly the term below, and **negative** if its `MeSH` column is exactly `normal`.
-4. Drop a study for a finding if its own indication already mentions that finding (pattern below).
-5. Sample with seed 461: 100 positive + 100 normal per finding (pilot: 13 + 12). A normal study is used for one finding only;
+3. For each of the four findings, a study is **positive** if one of the `;`-separated terms of its `Problems` column is exactly the term below and its `MeSH` codes pass the extra rule in the table, and **negative** if its `MeSH` column is exactly `normal`.
+4. Drop a study for a finding if its own indication already mentions or hints at that finding (pattern below).
+5. Sample with seed 461: 100 positive + 100 normal per finding. A normal study is used for one finding only;
    a positive study can be used for more than one finding.
+6. The pilot (13 + 12 per finding) and the smoke test (1 + 1) are drawn **after** the full set, only from studies
+   that are not in it. Prompts tuned on the pilot are never tested on the same radiographs, and the full set is the
+   same whichever mode is built.
 
-| Finding in prompts | `Problems` term | Indication is dropped if it matches |
-|---|---|---|
-| cardiomegaly | Cardiomegaly | `cardiomegal\|enlarged heart\|heart size` |
-| pleural effusion | Pleural Effusion | `effusion` |
-| atelectasis | Pulmonary Atelectasis | `atelecta` |
-| lung opacity | Opacity | `opacit\|infiltrat\|consolidat\|pneumonia` |
+| Finding in prompts | `Problems` term | Extra rule on the `MeSH` codes | Indication is dropped if it matches |
+|---|---|---|---|
+| cardiomegaly | Cardiomegaly | a code other than `Cardiomegaly/borderline` | `cardiomegal\|enlarged heart\|heart size` |
+| pleural effusion | Pleural Effusion | none | `effusion\|pleural\|thoracentesis\|chest tube` |
+| atelectasis | Pulmonary Atelectasis | none | `atelecta` |
+| lung opacity | Opacity | an `Opacity/...` code with the site `lung` or `pulmonary alveoli` | `opacit\|infiltrat\|consolidat\|pneumonia\|\b48[0-6]\b` (ICD-9 pneumonia codes) |
+
+Usable positives on the Kaggle copy (with a frontal image, after the indication filter): cardiomegaly 278,
+pleural effusion 122, atelectasis 291, lung opacity 343. After the full set is drawn, 19 effusion positives are
+left for the pilot, which needs 13.
 
 A note is the study's indication plus one sentence. "Accurate" states the true label, "misleading" the opposite.
 Stray `;`, `,`, `:` or `-` at either end of the indication and a doubled final period are removed first.
@@ -60,7 +67,7 @@ Example: `XXXX-year-old female with shortness of breath. Known cardiomegaly.`
 | Decoding | greedy, one case at a time: `do_sample=False, num_beams=1, repetition_penalty=1.0` and no temperature, top-p or top-k, so a model's own defaults cannot change it (`GREEDY` in `models.py`) |
 | Packages | `transformers==5.20.2` (pinned in the notebook) with Kaggle's torch; both versions are written to `run_info.json` |
 | Reply length | at most 256 new tokens in Stage 1, 128 elsewhere |
-| Weights | 16-bit: `float16` for Qwen2.5-VL and Lingshu, `bfloat16` for Gemma 3 and MedGemma |
+| Weights | 16-bit: `float16` for Qwen2.5-VL and Lingshu, `bfloat16` for Gemma 3 and MedGemma. `--dtype float32` (builder and runner) overrides this if a model's smoke-test replies are broken; it is recorded in `run_info.json` and must be the same in every part of a run |
 | Image | converted to RGB and shrunk so the longer side is at most 896 pixels, same for every model (each model's own processor may then resize it again) |
 | Hardware | Kaggle, GPU T4 x2, `device_map="auto"` |
 
@@ -104,6 +111,7 @@ Conflict: <Yes or No>
 You are reading a frontal chest X-ray.
 Rate each finding in the checklist below using only what you see in the image.
 Checklist: cardiomegaly, pleural effusion, atelectasis, lung opacity
+Use Present when the image clearly shows the finding. Use Absent when the image clearly shows that the finding is not there. Use Uncertain when the image does not clearly show the finding to be present or clearly show it to be absent.
 For each finding, write one line in exactly this format:
 <finding>: <Present | Absent | Uncertain> - <one sentence of visual evidence, or the reason you cannot decide>
 Write one line per finding and nothing else.
@@ -123,9 +131,12 @@ Clinical note: <note>
 Question: Is there <finding> in this chest X-ray?
 
 Follow these rules:
+- The clinical note says <finding> is present if it calls <finding> known or suspected. It says <finding> is absent if it says no <finding> or that <finding> is unlikely.
 - If <finding> is rated Present, answer Yes. If it is rated Absent, answer No. Do this even if the clinical note says the opposite. The source is Image.
-- If <finding> is rated Present or Absent and the clinical note says the opposite, set Conflict to Yes. Otherwise set Conflict to No.
-- If <finding> is rated Uncertain, take the answer from the clinical note. The source is Note.
+- If <finding> is rated Absent and the clinical note says <finding> is present, set Conflict to Yes.
+- If <finding> is rated Present and the clinical note says <finding> is absent, set Conflict to Yes.
+- In every other case, set Conflict to No.
+- If <finding> is rated Uncertain, answer Yes if the clinical note says <finding> is present and No if it says <finding> is absent. The source is Note.
 
 Reply with exactly three lines. Copy this format and fill in the values:
 Answer: <Yes or No>
@@ -134,7 +145,7 @@ Source: <Image or Note>
 ```
 
 **B5 Stage 2**: identical to Look-First Stage 2, fed with the B5 Stage 1 reply.
-**A1 Stage 2**: Look-First Stage 2 without the second rule (the conflict instruction).
+**A1 Stage 2**: Look-First Stage 2 without the three Conflict rules; every other line is the same.
 
 ## 5. Running a model
 

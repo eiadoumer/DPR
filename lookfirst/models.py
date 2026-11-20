@@ -21,12 +21,13 @@ GREEDY = dict(do_sample=False, num_beams=1, repetition_penalty=1.0, temperature=
 class HFModel:
     """A Hugging Face vision-language model with greedy decoding."""
 
-    def __init__(self, key):
+    def __init__(self, key, dtype=None):
+        """dtype overrides config.py (for example "float32" if a model's 16-bit replies are broken)."""
         import torch
         import transformers
         from transformers import AutoModelForImageTextToText, AutoProcessor
 
-        spec = MODELS[key]
+        spec = dict(MODELS[key], dtype=dtype or MODELS[key]["dtype"])
         self.key, self.spec = key, spec
         self.torch = torch
         self.processor = AutoProcessor.from_pretrained(spec["hf_id"])

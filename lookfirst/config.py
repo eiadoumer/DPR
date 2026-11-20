@@ -35,17 +35,21 @@ MODELS = {
 }
 
 # key -> display name used in prompts, MeSH "Problems" term, and a pattern that
-# removes studies whose own indication already talks about the finding
+# removes studies whose own indication already talks about the finding.
+# Optional label rules, read from the MeSH codes ("Term/qualifier/qualifier"):
+#   sites       a positive needs at least one code of the term with one of these qualifiers
+#   not_grades  codes of the term with one of these qualifiers do not count
 FINDINGS = {
     "cardiomegaly": {
         "name": "cardiomegaly",
         "term": "Cardiomegaly",
         "mention": r"cardiomegal|enlarged heart|heart size",
+        "not_grades": ["borderline"],            # "Cardiomegaly/borderline" alone is not a positive
     },
     "effusion": {
         "name": "pleural effusion",
         "term": "Pleural Effusion",
-        "mention": r"effusion",
+        "mention": r"effusion|pleural|thoracentesis|chest tube",
     },
     "atelectasis": {
         "name": "atelectasis",
@@ -55,12 +59,15 @@ FINDINGS = {
     "opacity": {
         "name": "lung opacity",
         "term": "Opacity",
-        "mention": r"opacit|infiltrat|consolidat|pneumonia",
+        # 480-486 are the ICD-9 codes for pneumonia ("486 XXXX")
+        "mention": r"opacit|infiltrat|consolidat|pneumonia|\b48[0-6]\b",
+        "sites": ["lung", "pulmonary alveoli"],  # the question asks about lung opacity, not ribs or mediastinum
     },
 }
 CHECKLIST = [f["name"] for f in FINDINGS.values()]
 
-# cases per finding: (positive, normal)
+# cases per finding: (positive, normal). The full set is drawn first; the pilot and the
+# smoke test are drawn only from studies that are not in it.
 SIZES = {"full": (100, 100), "pilot": (13, 12), "smoke": (1, 1)}
 
 CONDITIONS = ["acc", "mis"]          # accurate / misleading note

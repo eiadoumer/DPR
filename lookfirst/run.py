@@ -172,6 +172,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--methods", default=",".join(METHODS))
     ap.add_argument("--commit", default="unknown", help="code version, recorded in run_info.json")
+    ap.add_argument("--dtype", default=None, choices=["float16", "bfloat16", "float32"],
+                    help="override the precision in config.py; recorded in run_info.json")
     args = ap.parse_args()
     methods = parse_methods(args.methods)
     cases = pd.read_csv(args.cases)
@@ -180,7 +182,7 @@ def main():
         model = MockModel(cases)
     else:
         from .models import HFModel
-        model = HFModel(args.model)
+        model = HFModel(args.model, dtype=args.dtype)
     run(model, cases, args.out, args.images, methods, mock=args.model == "mock", commit=args.commit)
 
 

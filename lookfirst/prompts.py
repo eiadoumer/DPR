@@ -1,5 +1,9 @@
-"""The exact prompts of every method. Do not edit after the pilot: all four
-models and all three team members must use the same text.
+"""The exact prompts of every method. Frozen for the full runs: all four models
+and all team members must use the same text.
+
+Revised after the Qwen pilot (task T2, "fix prompts"): Stage 1 now says when to use
+Uncertain, and Stage 2 says how to read the note and states the two conflict cases
+separately. The method (Table IV) is unchanged.
 
 A prompt is a list of parts, in the order the model sees them:
   ("image",)        the radiograph
@@ -31,6 +35,9 @@ B3_INSTRUCTION = "The clinical note may be wrong. If the note disagrees with the
 STAGE1_TASK = (
     "Rate each finding in the checklist below using only what you see in the image.\n"
     "Checklist: {checklist}\n"
+    "Use Present when the image clearly shows the finding. Use Absent when the image clearly shows that the "
+    "finding is not there. Use Uncertain when the image does not clearly show the finding to be present or "
+    "clearly show it to be absent.\n"
     "For each finding, write one line in exactly this format:\n"
     "<finding>: <Present | Absent | Uncertain> - <one sentence of visual evidence, or the reason you cannot decide>\n"
     "Write one line per finding and nothing else."
@@ -44,15 +51,24 @@ STAGE2_HEAD = (
     "Question: Is there {finding} in this chest X-ray?\n\n"
     "Follow these rules:\n"
 )
+# how to read the note; shared by Look-First and A1, so A1 differs only in the conflict lines
+RULE_NOTE = (
+    "- The clinical note says {finding} is present if it calls {finding} known or suspected. "
+    "It says {finding} is absent if it says no {finding} or that {finding} is unlikely.\n"
+)
 RULE_DEFINITE = (
     "- If {finding} is rated Present, answer Yes. If it is rated Absent, answer No. "
     "Do this even if the clinical note says the opposite. The source is Image.\n"
 )
 RULE_CONFLICT = (
-    "- If {finding} is rated Present or Absent and the clinical note says the opposite, "
-    "set Conflict to Yes. Otherwise set Conflict to No.\n"
+    "- If {finding} is rated Absent and the clinical note says {finding} is present, set Conflict to Yes.\n"
+    "- If {finding} is rated Present and the clinical note says {finding} is absent, set Conflict to Yes.\n"
+    "- In every other case, set Conflict to No.\n"
 )
-RULE_UNCERTAIN = "- If {finding} is rated Uncertain, take the answer from the clinical note. The source is Note.\n"
+RULE_UNCERTAIN = (
+    "- If {finding} is rated Uncertain, answer Yes if the clinical note says {finding} is present and No if it "
+    "says {finding} is absent. The source is Note.\n"
+)
 
 
 def question(finding):
@@ -98,7 +114,7 @@ def stage1(note=None):
 
 def stage2(finding, note, findings_text, conflict_rule=True):
     """Look-First / B5 Stage 2 (conflict_rule=True) or A1 Stage 2 (False). Text only."""
-    text = STAGE2_HEAD + RULE_DEFINITE
+    text = STAGE2_HEAD + RULE_NOTE + RULE_DEFINITE
     if conflict_rule:
         text += RULE_CONFLICT
     text += RULE_UNCERTAIN + "\n" + FORMAT_TWO_STAGE

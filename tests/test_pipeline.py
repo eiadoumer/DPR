@@ -8,18 +8,21 @@ import pandas as pd
 import pytest
 
 from lookfirst import prompts
-from lookfirst.data import build_cases, make_note, stated_by_note
+from lookfirst.config import FINDINGS
+from lookfirst.data import build_cases, is_positive, make_note, stated_by_note
 from lookfirst.models import MockModel
 from lookfirst.parse import parse_answer, parse_rating
 from lookfirst.run import Store, parse_methods, run
 from lookfirst.score import compute, read_records
 
 
-def toy_studies(n=400):
+def toy_studies(n=2500):
+    """Enough studies for the full set (100 + 100 per finding) plus a separate pilot."""
+    mesh = {"normal": "normal", "Opacity": "Opacity/lung/base/left"}
     rows = []
     for i in range(n):
         problems = ["normal", "Cardiomegaly", "Pleural Effusion", "Pulmonary Atelectasis", "Opacity"][i % 5]
-        rows.append({"uid": i, "MeSH": "normal" if problems == "normal" else problems + "/mild",
+        rows.append({"uid": i, "MeSH": mesh.get(problems, problems + "/mild"),
                      "Problems": problems, "indication": "XXXX-year-old with chest pain",
                      "image_file": f"{i}.png"})
     return pd.DataFrame(rows)
@@ -49,6 +52,34 @@ def test_cases_notes_match_labels():
     assert normals.is_unique                                   # a normal study is used for one finding only
     shuffled = build_cases(toy_studies().sample(frac=1, random_state=0), mode="pilot")
     assert shuffled.equals(cases)                              # input order does not matter
+
+
+def test_labels_leaks_and_separate_pilot():
+    opacity, cardio = FINDINGS["opacity"], FINDINGS["cardiomegaly"]
+    assert is_positive("Opacity;Nodule", "Opacity/lung/base/left;Nodule", opacity)
+    assert not is_positive("Opacity", "Opacity/ribs", opacity)                     # not in the lung
+    assert not is_positive("Opacity", "Opacity", opacity)                          # site unknown
+    assert is_positive("Opacity", "Opacity/retrocardiac;Opacity/lung/apex", opacity)
+    assert is_positive("Cardiomegaly", "Cardiomegaly/mild", cardio)
+    assert is_positive("Cardiomegaly", "Cardiomegaly", cardio)
+    assert not is_positive("Cardiomegaly", "Cardiomegaly/borderline", cardio)      # borderline only
+    assert not is_positive("Granuloma", "Cardiomegaly/mild", cardio)               # Problems must agree
+    assert is_positive("Pleural Effusion", "Pleural Effusion/right/small", FINDINGS["effusion"])
+    # indications that already hint at the finding are left out of that finding
+    studies = toy_studies()
+    hints = {"Pleural Effusion": "status post thoracentesis", "Opacity": ",486 XXXX"}
+    for problems, text in hints.items():
+        studies.loc[studies.Problems == problems, "indication"] = text
+    with pytest.raises(ValueError, match="not enough studies for effusion"):
+        build_cases(studies)
+    studies.loc[studies.Problems == "Pleural Effusion", "indication"] = "Chest pain"
+    with pytest.raises(ValueError, match="not enough studies for opacity"):
+        build_cases(studies)
+    # the pilot and the smoke test never use a study of the full set, and do not change it
+    full, pilot, smoke = (build_cases(toy_studies(), mode=m) for m in ("full", "pilot", "smoke"))
+    assert len(full) == 800 and len(pilot) == 100 and len(smoke) == 8
+    assert not set(pilot.uid) & set(full.uid) and not set(smoke.uid) & set(full.uid)
+    assert full.equals(build_cases(toy_studies(), mode="full"))
 
 
 def test_parsing():
@@ -90,8 +121,12 @@ def test_prompts_hide_the_note_in_stage1():
     text = prompts.stage1()[1][1]
     assert "Clinical note" not in text and "Question" not in text
     assert "Clinical note: N." in prompts.stage1("N.")[1][1]
-    assert "set Conflict to Yes" in prompts.stage2("cardiomegaly", "N.", "r")[0][1]
-    assert "set Conflict to Yes" not in prompts.stage2("cardiomegaly", "N.", "r", conflict_rule=False)[0][1]
+    assert "Use Uncertain when" in text and "Use Uncertain when" in prompts.stage1("N.")[1][1]
+    lf = prompts.stage2("cardiomegaly", "N.", "r")[0][1]
+    a1 = prompts.stage2("cardiomegaly", "N.", "r", conflict_rule=False)[0][1]
+    assert lf.count("set Conflict to Yes") == 2 and "set Conflict to Yes" not in a1
+    assert "known or suspected" in lf and "known or suspected" in a1          # A1 differs only in the conflict lines
+    assert lf.replace(prompts.RULE_CONFLICT.format(finding="cardiomegaly"), "") == a1
     assert prompts.b4("cardiomegaly", "N.")[-1] == ("image",)
 
 

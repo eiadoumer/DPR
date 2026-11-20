@@ -48,15 +48,40 @@ def load_studies(reports_csv, projections_csv=None):
     return df.sort_values("uid").reset_index(drop=True)
 
 
+def is_positive(problems, mesh, f):
+    """True if the study's codes make it a positive for finding f (see FINDINGS in config.py)."""
+    if f["term"] not in [t.strip() for t in str(problems if isinstance(problems, str) else "").split(";")]:
+        return False
+    sites, not_grades = set(f.get("sites", [])), set(f.get("not_grades", []))
+    if not sites and not not_grades:
+        return True
+    for code in str(mesh if isinstance(mesh, str) else "").split(";"):
+        parts = [p.strip().lower() for p in code.split("/")]
+        if parts[0] != f["term"].lower():
+            continue
+        qualifiers = set(parts[1:])
+        if (not sites or qualifiers & sites) and not qualifiers & not_grades:
+            return True
+    return False
+
+
 def build_cases(studies, mode="full", seed=SEED):
-    n_pos, n_neg = SIZES[mode]
+    """The full set is drawn first. The pilot and the smoke test are drawn from the studies left after
+    removing every study of the full set, so prompts tuned on the pilot are never tested on its images."""
     studies = studies.sort_values("uid").reset_index(drop=True)   # same cases whatever the input order
+    if mode != "full":
+        test = _draw(studies, *SIZES["full"], seed)
+        studies = studies[~studies["uid"].isin(test["uid"])].reset_index(drop=True)
+    return _draw(studies, *SIZES[mode], seed)
+
+
+def _draw(studies, n_pos, n_neg, seed):
     is_normal = studies["MeSH"].str.strip().str.lower() == "normal"
     used_normals = set()
     rows = []
     for key, f in FINDINGS.items():
-        terms = studies["Problems"].fillna("").apply(lambda p: [t.strip() for t in p.split(";")])
-        positive = terms.apply(lambda t: f["term"] in t)
+        positive = pd.Series([is_positive(p, m, f) for p, m in zip(studies["Problems"], studies["MeSH"])],
+                             index=studies.index)
         mentions = studies["indication"].str.contains(f["mention"], case=False, regex=True)
         pos_pool = studies[positive & ~mentions]
         neg_pool = studies[is_normal & ~mentions & ~studies["uid"].isin(used_normals)]

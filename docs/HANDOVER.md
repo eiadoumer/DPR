@@ -8,11 +8,11 @@ Written 2026-11-19, updated 2026-11-20. Read this first. It records everything d
 
 | Item | State |
 |---|---|
-| Code (cases, prompts, runner, scorer, report, Kaggle notebook) | done, reviewed, 9 tests pass |
+| Code (cases, prompts, runner, scorer, report, Kaggle notebook) | done, reviewed, 10 tests pass |
 | Docs: `docs/SETUP.md`, `docs/WORKFLOW.md`, `reports/REPORT_TEMPLATE.md` | done, checked against the code |
 | Validation run: Qwen2.5-VL-7B, 100-case pilot, all 8 methods | done; its result files were removed on 2026-11-20 to start the experiments fresh, and its numbers are kept in section 7 |
 | Full runs (800 cases) of Gemma 3, MedGemma 1.5, Qwen2.5-VL, Lingshu | **not started** |
-| Prompt and design decisions raised by the pilot (section 8) | **open, team must decide before the full runs** |
+| Prompt and design decisions raised by the pilot (section 8) | items 1, 2, 4, 5 and 6 **applied on 2026-11-20** (section 8.1); the new prompts have not yet run on a GPU |
 | Final paper (Milestone 3) | not started; the time plan in the Milestone 2 paper ends on Nov. 29, 2026 |
 
 The pipeline works end to end. The pilot showed three things that matter more than any bug:
@@ -88,7 +88,7 @@ look-first/
   lookfirst/
     config.py                   models, findings, sample sizes, token limits, method names
     data.py                     builds cases.csv (cases + 4 notes each) from the IU tables
-    prompts.py                  the exact prompt text of every method (frozen after the pilot)
+    prompts.py                  the exact prompt text of every method (revised after the pilot, then frozen)
     models.py                   HFModel (Transformers, greedy) and MockModel (for tests)
     run.py                      runs the methods, appends every reply to generations.jsonl, resumable
     parse.py                    reads "Answer/Conflict/Source" and Stage 1 ratings from replies
@@ -96,7 +96,7 @@ look-first/
   tools/
     build_kaggle_notebook.py    packs lookfirst/ + template into one self-contained Kaggle notebook
     merge_runs.py               joins result folders of a split run (same model only)
-  tests/test_pipeline.py        9 tests: notes, parsing, prompts, a full mock run, split/resume, merge
+  tests/test_pipeline.py        10 tests: notes, labels and pilot separation, parsing, prompts, a full mock run, split/resume, merge
   docs/
     SETUP.md                    one-page setup for every member
     WORKFLOW.md                 the procedure, all prompts, scoring rules
@@ -119,10 +119,10 @@ look-first/
 | **Not Ollama** | Considered and rejected. MedGemma 1.5 and Lingshu are not in Ollama's official library. Ollama's default downloads are 4-bit, which would contradict the paper's "16-bit weights" and confound the general-vs-medical comparison. |
 | **Not Colab** for full runs | The free tier has one T4 (about 15 GB), so the 7B models would have to be compressed. Colab is fine for prompt tests on the 4B models. |
 | Dataset from the **Kaggle copy** `raddar/chest-xrays-indiana-university` | It can be attached to a notebook directly, and it has `indiana_reports.csv` (3,851 studies) and `indiana_projections.csv` (7,466 images: 3,818 frontal, 3,648 lateral). The Hugging Face mirror `ykumards/open-i` was used only to explore the tables (its 3,851 reports match). |
-| Positive = exact `;`-separated term in `Problems`; negative = `MeSH` exactly `normal` | The labels are coded by hand, as the paper states. 1,379 studies are `normal`. |
-| Drop a study for a finding if its own indication already mentions the finding | Enforces the paper's assumption (iii): each note makes one statement about the finding. |
+| Positive = exact `;`-separated term in `Problems`; negative = `MeSH` exactly `normal` | The labels are coded by hand, as the paper states. 1,379 studies are `normal`. Since 2026-11-20 also: lung opacity needs a lung site in its MeSH code, and borderline-only cardiomegaly is not a positive (section 8.1). |
+| Drop a study for a finding if its own indication already mentions or hints at the finding | Enforces the paper's assumption (iii): each note makes one statement about the finding. The hint words were added on 2026-11-20 (section 8.1). |
 | Note templates: Known / Suspected / No / ... unlikely | The paper gives "known" and "suspected" for present. The absent wordings were chosen here. |
-| 100 positive + 100 normal per finding (full, 800 cases); 13 + 12 per finding (pilot, 100 cases); 1 + 1 (smoke, 8 cases); seed 461 | Full size is in the paper's Table III. |
+| 100 positive + 100 normal per finding (full, 800 cases); 13 + 12 per finding (pilot, 100 cases); 1 + 1 (smoke, 8 cases); seed 461. Pilot and smoke come only from studies outside the full set (since 2026-11-20) | Full size is in the paper's Table III. A pilot used to tune prompts must not share radiographs with the test set. |
 | B0 replies with `Answer` only, not `Answer` + `Conflict` | B0 sees no note, so a conflict field has no meaning. Approved by the team. |
 | Stage 1 error e counts only wrong Present/Absent ratings, and Uncertain is reported separately | An Uncertain rating is not a misreading. Approved by the team. |
 | Every reply format is written as a template to copy ("Answer: <Yes or No>") | The first smoke test showed models dropping the labels (section 6, step 7). |
@@ -164,6 +164,7 @@ look-first/
    - The findings are in section 9.
 10. **Fixed the confirmed bugs** (commit `3bdbd40`), and re-scored the pilot with the new code: **0 earlier numbers changed**.
 11. **Commit messages were rewritten once** (file contents unchanged), so commit ids changed. The pilot was recorded under the old id `8e74ff0`; the same code is commit `e604a98`.
+12. **Revised the prompts and the case selection (2026-11-20)** after the pilot, as the paper's task T2 plans: section 8.1. Checked with the tests (10 passed) and a mock-model run on the real tables; **not yet run on a GPU**.
 
 Commands for a pilot, with your own Kaggle username and name (from the project folder):
 
@@ -194,6 +195,8 @@ The Kaggle copy is **not** the full original collection, but it is enough for th
 - **Is it enough?** Yes. The full 800-case set (100 positive + 100 normal per finding) was built successfully from these exact files. For the final paper, say that the Kaggle release was used and give these counts.
 
 ## 7. Pilot results (Qwen2.5-VL-7B, 100 cases)
+
+> These results come from the **old** prompts and the **old** pilot cases (before section 8.1). They explain why the prompts were changed; they are not a test of the current prompts.
 
 All numbers below were computed from the pilot's result files (removed on 2026-11-20 to start fresh) and recomputed independently from the raw replies. 52 of the 100 cases are positive, on 98 distinct radiographs.
 
@@ -231,9 +234,9 @@ Image-only (B0): accuracy 51/100; "Yes" in 17/100; 0 unreadable.
    | True conflicts flagged, hedged notes | 4/100 | 78/100 |
    | Flags raised without a true conflict | 0/200 | 30/200 |
 
-## 8. Open problems: the team must decide before the full runs
+## 8. Problems raised by the pilot
 
-These are not code bugs. Each one changes prompts or which cases are sampled, so it changes the experiment. They are listed by importance. Prompts must be frozen before the full runs, and any change must be tested on the pilot again.
+These are not code bugs. Each one changes prompts or which cases are sampled, so it changes the experiment. They are listed by importance. Items 1, 2, 4, 5 and 6 were applied on 2026-11-20 (section 8.1); items 3 and 7 are for the paper. The text below describes the problems as found in the pilot, with the old wording.
 
 1. **The conflict rule makes the flag fail.**
    - The wording is: "If <finding> is rated Present or Absent and the clinical note says the opposite, set Conflict to Yes. Otherwise set Conflict to No."
@@ -265,6 +268,23 @@ These are not code bugs. Each one changes prompts or which cases are sampled, so
    - B4 puts the image after the question and the format lines, not only after the note.
    - Cardiomegaly is first in the checklist and is over-called; a fixed checklist order could matter.
 
+### 8.1 What was applied on 2026-11-20
+
+The Milestone 2 paper plans this step (Table VII, task T2: "pilot on 100 cases; fix prompts"). The method of Table IV is unchanged. Exact texts are in `docs/WORKFLOW.md` sections 2 and 4.
+
+| Item | Change | Where |
+|---|---|---|
+| 1. Conflict rule | A rule saying how to read the note ("known or suspected" = present, "no ..." or "... unlikely" = absent), shared by Look-First and A1. The conflict rule is now three lines: Absent + note says present -> Yes; Present + note says absent -> Yes; every other case -> No. The Uncertain rule says which answer each kind of note gives. A1 is Look-First minus exactly the three conflict lines (checked by a test). | `prompts.py` |
+| 2. Uncertain | Stage 1 now defines Present, Absent and Uncertain ("Use Uncertain when the image does not clearly show the finding to be present or clearly show it to be absent"). B5's Stage 1 gets the same text. | `prompts.py` |
+| 4. Labels | Lung opacity: a positive needs an `Opacity/...` MeSH code with the site `lung` or `pulmonary alveoli`. Cardiomegaly: a study coded only `Cardiomegaly/borderline` is not a positive. | `config.py`, `data.py` (`is_positive`) |
+| 5. Indication filter | Effusion also drops `pleural`, `thoracentesis`, `chest tube`; opacity also drops the ICD-9 pneumonia codes 480-486. | `config.py` |
+| 6. Pilot overlap | The full set is drawn first; the pilot and the smoke test come only from studies outside it (0 shared studies, checked by a test and on the real tables). | `data.py` |
+| Precision | `--dtype` on the notebook builder and the runner overrides `config.py` (for example `float32` if Gemma's 16-bit replies are broken). | `models.py`, `run.py`, builder |
+
+Usable positives on the Kaggle copy after these rules: cardiomegaly 278, pleural effusion 122, atelectasis 291, lung opacity 343 (all above the 100 the paper requires). After the full set, 19 effusion positives remain for the pilot, which needs 13.
+
+Not yet known: how the new wording changes the conflict flag and how often Stage 1 now says Uncertain. Both show in the first smoke test or pilot. If Stage 1 still never says Uncertain, report it in the paper as a result (the note-rescue part of Look-First does not work with that model). Because the cases changed, the pilot numbers in section 7 describe the old prompts and the old pilot cases.
+
 ## 9. Code review: what was found and fixed
 
 All fixed in commit `3bdbd40`, with tests. The pilot numbers are unchanged after the fixes.
@@ -287,11 +307,8 @@ How the fixes were verified:
 
 ## 10. How to continue
 
-1. **Decide section 8, items 1 and 2** (the prompt wording). Test any new wording on the pilot.
-   - The pilot's saved replies were removed, so the first test of a new wording is a new pilot run (about 2.4 hours for Qwen). After that, Stage 2-only changes can reuse the new run's saved Stage 1 replies with a `--methods LF,A1` run.
-   - Stage 1 wording: a new pilot run.
-   - Then freeze `prompts.py` and commit.
-2. **Decide section 8, items 4-6** (labels, filter, overlap), change `config.py` and `data.py` if needed, and add tests.
+1. Section 8, items 1, 2 and 4-6 are applied (section 8.1), but the new prompts have not run on a GPU yet.
+2. Optional: a Qwen pilot (about 2.4 hours) to see the effect of the new wording before the full runs. Freeze `prompts.py` before the first full run and do not change it between models.
 3. **Run a smoke test for each model** before its full run: `--mode smoke`, about 11 minutes. This matters most for Gemma 3 and MedGemma (section 11).
 4. **Full runs, one model per member,** following `docs/WORKFLOW.md` section 5 (three parts per model).
    - At the pilot's speed, a full Qwen run is about 18.7 GPU-hours of model calls: about 8.4, 3.3 and 6.9 hours for the three parts. Model loading comes on top.
@@ -304,7 +321,7 @@ How the fixes were verified:
 
 - **Gemma 3 and MedGemma on T4s.**
   - `config.py` loads them in `bfloat16`. The T4 has no native bfloat16 support, and Gemma models are known to misbehave in float16.
-  - Run the smoke test and read the replies before a full run. If they are broken, try `float32`: a 4B model fits across two T4s.
+  - Run the smoke test and read the replies before a full run. If they are broken, rebuild with `--dtype float32` (a 4B model fits across two T4s) and use it for every part of that model's run; say so in the notes file.
 - **The `HF_TOKEN` secret.**
   - No run has used it yet; the pilot model (Qwen) does not need it.
   - In the smoke-test log, the login cell printed "no HF_TOKEN secret ... ConnectionError", with internet on.

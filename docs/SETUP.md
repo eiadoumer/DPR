@@ -35,7 +35,7 @@ pip install -r requirements.txt
 python -m pytest tests
 ```
 
-The last command must print `9 passed`. It checks the whole pipeline with a fake model, so it needs no GPU.
+The last command must print `10 passed`. It checks the whole pipeline with a fake model, so it needs no GPU.
 Locally only `pandas` and `pytest` are needed for this; `kaggle` is only for pushing notebooks with the API.
 
 ## 4. Kaggle notebook settings

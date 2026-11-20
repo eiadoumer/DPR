@@ -230,7 +230,8 @@ How replies are read (`lookfirst/parse.py`), ignoring capitals and markdown such
 ## 7. Handing in a model
 
 1. Unzip the last part's results into `results/<key>/full/`.
-2. Write `reports/<key>_notes.md` (deviations, problems, anything unusual; `reports/qwen_pilot_notes.md` is an example).
+2. Write `reports/<key>_notes.md` with three bullet points: deviations from this document (or "none"), problems met and how
+   they were solved, and anything unusual in the replies.
 3. Run the scoring command of section 6 to produce `reports/<key>_report.md` with your notes in it.
 4. `git add results/<key> reports/<key>_report.md reports/<key>_notes.md`, commit as `Add <model> results`, push,
    and open a pull request. The repository must stay private: `cases.csv` and the replies contain the indication

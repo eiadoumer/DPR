@@ -10,7 +10,7 @@ Written 2026-11-19, updated 2026-11-20. Read this first. It records everything d
 |---|---|
 | Code (cases, prompts, runner, scorer, report, Kaggle notebook) | done, reviewed, 9 tests pass |
 | Docs: `docs/SETUP.md`, `docs/WORKFLOW.md`, `reports/REPORT_TEMPLATE.md` | done, checked against the code |
-| Validation run: Qwen2.5-VL-7B, 100-case pilot, all 8 methods | done; `reports/qwen_pilot_report.md` |
+| Validation run: Qwen2.5-VL-7B, 100-case pilot, all 8 methods | done; its result files were removed on 2026-11-20 to start the experiments fresh, and its numbers are kept in section 7 |
 | Full runs (800 cases) of Gemma 3, MedGemma 1.5, Qwen2.5-VL, Lingshu | **not started** |
 | Prompt and design decisions raised by the pilot (section 8) | **open, team must decide before the full runs** |
 | Final paper (Milestone 3) | not started; the time plan in the Milestone 2 paper ends on Nov. 29, 2026 |
@@ -103,9 +103,10 @@ look-first/
     HANDOVER.md                 this file
   reports/
     REPORT_TEMPLATE.md          the one report format used for every model
-    qwen_pilot_report.md        generated report of the pilot
-    qwen_pilot_notes.md         section 8 of that report (hand-written, read by score.py --notes)
-  results/qwen/pilot/           cases.csv, generations.jsonl (3,398 replies), metrics.json, run_info.json
+    <model>_report.md           written by score.py for each run
+    <model>_notes.md            section 8 of that report (hand-written, read by score.py --notes)
+  results/<model>/<mode>/       created by each run: cases.csv, generations.jsonl, metrics.json, run_info.json
+                                (empty for now: the experiments start fresh)
   kaggle/                       built notebooks land here; not kept in the repository (they carry the builder's
                                 Kaggle username), rebuild them with tools/build_kaggle_notebook.py
 ```
@@ -157,7 +158,7 @@ look-first/
 8. **Pilot** (100 cases, all methods, Qwen2.5-VL-7B, float16, Kaggle T4 x2).
    - 3,398 calls; wall time 8,619 s (2.4 h); model-call time 8,395 s.
    - Every reply readable. Packages, from the log: transformers 5.20.2, torch 2.11.0+cu130.
-   - Results: `results/qwen/pilot/` and `reports/qwen_pilot_report.md`.
+   - Its result files were removed on 2026-11-20 to start the experiments fresh; the numbers are in section 7.
 9. **Review by five read-only agents:** case building, runner and model calls, scoring (independent recomputation), prompts, and docs.
    - One agent recomputed every number of the pilot report with its own parser: **all 212 cells match**.
    - The findings are in section 9.
@@ -171,7 +172,7 @@ python tools/build_kaggle_notebook.py --model qwen --mode pilot --ran-by "<your 
 kaggle kernels push -p kaggle/lookfirst-qwen-pilot --accelerator NvidiaTeslaT4
 kaggle kernels status <your-kaggle-username>/lookfirst-qwen-pilot      # QUEUED -> RUNNING -> COMPLETE
 kaggle kernels output <your-kaggle-username>/lookfirst-qwen-pilot -p <folder>   # downloads run_qwen/ and the log
-python -m lookfirst.score --run results/qwen/pilot --cases results/qwen/pilot/cases.csv --report reports/qwen_pilot_report.md --notes reports/qwen_pilot_notes.md --run-type pilot --ran-by "<name>"
+python -m lookfirst.score --run results/qwen/pilot --cases results/qwen/pilot/cases.csv --report reports/qwen_pilot_report.md --notes reports/qwen_pilot_notes.md --run-type pilot --ran-by "<your name>"
 ```
 
 The built notebook folders (`kaggle/`) are not kept in the repository, because they carry the builder's Kaggle username.
@@ -194,7 +195,7 @@ The Kaggle copy is **not** the full original collection, but it is enough for th
 
 ## 7. Pilot results (Qwen2.5-VL-7B, 100 cases)
 
-All numbers below come from `results/qwen/pilot/metrics.json` and were recomputed independently. 52 of the 100 cases are positive, on 98 distinct radiographs.
+All numbers below were computed from the pilot's result files (removed on 2026-11-20 to start fresh) and recomputed independently from the raw replies. 52 of the 100 cases are positive, on 98 distinct radiographs.
 
 Image-only (B0): accuracy 51/100; "Yes" in 17/100; 0 unreadable.
 
@@ -287,7 +288,7 @@ How the fixes were verified:
 ## 10. How to continue
 
 1. **Decide section 8, items 1 and 2** (the prompt wording). Test any new wording on the pilot.
-   - Stage 2 only: reuse `results/qwen/pilot` Stage 1 replies. This needs a small script or a `--methods LF,A1` run with a new prompt.
+   - The pilot's saved replies were removed, so the first test of a new wording is a new pilot run (about 2.4 hours for Qwen). After that, Stage 2-only changes can reuse the new run's saved Stage 1 replies with a `--methods LF,A1` run.
    - Stage 1 wording: a new pilot run.
    - Then freeze `prompts.py` and commit.
 2. **Decide section 8, items 4-6** (labels, filter, overlap), change `config.py` and `data.py` if needed, and add tests.

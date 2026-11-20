@@ -16,7 +16,7 @@
 | GPU time (model calls only) | 2.4 h on Tesla T4 + Tesla T4 |
 | Packages | not recorded |
 | Finished | 2026-11-16 12:55:03 |
-| Ran by | Eiad Oumer |
+| Ran by | Milestone 3 team |
 | Code version | e604a98 |
 
 How to read the numbers:

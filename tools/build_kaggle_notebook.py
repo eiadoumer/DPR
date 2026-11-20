@@ -1,6 +1,6 @@
 """Pack the lookfirst package and the report template into one Kaggle notebook.
 
-    python tools/build_kaggle_notebook.py --model qwen --mode pilot --ran-by "Eiad Oumer" --user <kaggle-username>
+    python tools/build_kaggle_notebook.py --model qwen --mode pilot --ran-by "Your Name" --user <your-kaggle-username>
 
 Writes kaggle/lookfirst-<model>-<mode>[-<tag>]/ with the notebook and kernel-metadata.json.
 The notebook is self-contained: it can be uploaded by hand on kaggle.com or pushed with the Kaggle API.

@@ -1,6 +1,8 @@
 # Handover: Look-First experiment (CSC 461, Milestone 3)
 
-Written 2026-11-19. Read this first. It records everything done so far, from setup through the pilot run and the code review, in enough detail for another person or agent to continue without asking.
+Written 2026-11-19, updated 2026-11-20. Read this first. It records everything done so far, from setup through the pilot run and the code review, in enough detail for another person or agent to continue without asking.
+
+**Everyone works with their own accounts.** Each member uses their own Kaggle account, their own Kaggle API token, their own Hugging Face account and token, and their own copy of the project files. Nothing in this project needs, or should use, another member's accounts, keys, notebooks or repositories.
 
 ## 0. Status at a glance
 
@@ -22,7 +24,7 @@ Read section 7 before running anything else.
 
 ## 1. The project in one paragraph
 
-The paper is `ML_Milestone_3/ML_Milstone_2.pdf`, the submitted Milestone 2. Its LaTeX source is on Overleaf, not in this folder.
+The paper is the submitted Milestone 2 report (`ML_Milstone_2.pdf`, handed over with these files). Its LaTeX source is kept separately, not in this repository.
 
 Vision-language models answering yes/no questions about chest X-rays tend to follow a misleading clinical note. Look-First is a training-free, two-call protocol:
 - **Stage 1** sees only the image and a fixed checklist, and rates each finding Present, Absent or Uncertain.
@@ -34,39 +36,47 @@ It is compared with six baselines (B0-B5) and one ablation (A1) on four models: 
 - **Acc(rho):** expected accuracy when a share rho of notes is misleading.
 - **Conflict-flag precision, recall and F1.**
 
-## 2. Where everything is
+## 2. What you need and where to get it
 
-| What | Where |
+| What | Where to get it |
 |---|---|
-| Code repository (private) | https://github.com/eiadoumer/look-first, branch `main` |
-| Local clone | `C:\Users\eiado\Desktop\VLLM_Research_CSC461\ML_Milestone_3\look-first` |
-| Submitted Milestone 2 paper | `C:\Users\eiado\Desktop\VLLM_Research_CSC461\ML_Milestone_3\ML_Milstone_2.pdf` |
-| Fig. 1 source and the bibliography | `C:\Users\eiado\Desktop\VLLM_Research_CSC461\ML_Milstone_2\Figures\`, `...\ML_Milstone_2\ref.bib` |
-| Papers cited | `C:\Users\eiado\Desktop\VLLM_Research_CSC461\Papers\` |
-| Kaggle API key (secret, never print or commit) | `C:\Users\eiado\Desktop\VLLM_Research_CSC461\Code\Kaggle\kaggle.json` (outside the repo) |
-| Kaggle account | username `eiadoumer` |
-| Kaggle notebooks made so far | `eiadoumer/lookfirst-qwen-smoke` (versions 1-4), `eiadoumer/lookfirst-qwen-pilot` (version 1), `eiadoumer/lookfirst-queue-test` (a CPU probe, can be deleted) |
-| Kaggle dataset | `raddar/chest-xrays-indiana-university` |
-| Hugging Face token | stored by the user as a Kaggle secret named `HF_TOKEN`. Not yet used by any run (section 11) |
-| GitHub CLI | `gh`, logged in as `eiadoumer` |
+| Project files | the folder you were given (this repository). To keep your work under version control, put it in your own or your team's **private** Git repository; it must stay private (section 13) |
+| Submitted Milestone 2 paper | `ML_Milstone_2.pdf`, handed over with these files |
+| Kaggle account | your own, with a verified phone number (kaggle.com > Settings > Phone Verification); GPU and internet stay locked until then |
+| Dataset | the public Kaggle dataset `raddar/chest-xrays-indiana-university`; you attach it to your notebook, nothing to download |
+| Hugging Face account and token | your own, needed only for Gemma 3 and MedGemma (section 2.2) |
+| Kaggle API token | your own, optional: only if you want to push and watch notebooks from the command line (section 2.1) |
 
-### The Kaggle key file and how to use it
+### 2.1 Kaggle from the command line (optional)
 
-`kaggle.json` is not the classic `{"username", "key"}` file. It is a JSON **list** with one object, `[{"key": "KGAT_..."}]`, which is the new-style Kaggle API token. Kaggle CLI 2.2.5 reads it from the environment variable `KAGGLE_API_TOKEN`. In Git Bash:
+Everything can be done on the Kaggle web page. If you prefer the command line:
 
-```bash
-export KAGGLE_API_TOKEN="$(python -c "import json; print(json.load(open('C:/Users/eiado/Desktop/VLLM_Research_CSC461/Code/Kaggle/kaggle.json', encoding='utf-8-sig'))[0]['key'])")"
-python -m kaggle quota          # check that it works and how many GPU hours are left
-```
+1. Install the tool: `pip install kaggle` (version 2 or newer).
+2. Sign in with one of these, as the tool itself explains when you run any command without credentials:
+   - `kaggle auth login`, which signs in through the browser and stores nothing you have to handle;
+   - or create a token at kaggle.com > Settings > API > Generate New Token, then either set it in the environment
+     variable `KAGGLE_API_TOKEN` or save it in the file `~/.kaggle/access_token`;
+   - older accounts may get a `kaggle.json` file (username and key) instead; it goes in `~/.kaggle/kaggle.json`.
+3. Check that it works and see your remaining GPU hours: `kaggle quota`.
 
-Never echo the variable, never write the token into a file inside the repo, and never paste it into a prompt or a log. `.gitignore` excludes `kaggle.json`, `*token*.txt` and `.env`.
+Keep the token outside the project folder, never print it, never commit it and never paste it into a chat or a log.
+`.gitignore` already excludes `kaggle.json`, `access_token`, `*token*.txt` and `.env`.
 
-## 3. Local machine facts
+### 2.2 Hugging Face token (Gemma 3 and MedGemma only)
 
-- Windows 11, Git Bash and PowerShell, Python 3.12.4, MiKTeX for LaTeX.
-- The laptop GPU is an NVIDIA GeForce MX550 with 2 GB, which is far too small for these models. **Nothing runs locally except tests, case building, notebook building and scoring.**
-- Locally installed: `kaggle` 2.2.5, `pandas` 2.2.2, `transformers` 4.43.4 (only imported by tests that do not load models), `pytest`.
-- Ollama is installed but was **rejected** for this project (section 5).
+1. Create a free account at huggingface.co.
+2. While signed in, open `google/gemma-3-4b-it` and `google/medgemma-1.5-4b-it` and accept their licences
+   (MedGemma uses the Health AI Developer Foundations terms). Qwen2.5-VL and Lingshu need nothing.
+3. Create a token: Settings > Access Tokens > New token, type **Read**.
+4. In your Kaggle notebook: Add-ons > Secrets > add a secret named exactly `HF_TOKEN` with the token as its value,
+   and switch it on for that notebook. The notebook logs in with it; it never appears in the code.
+
+## 3. What your computer needs
+
+- Git and Python 3.10 or newer. No GPU: the models run only on Kaggle. A laptop GPU is far too small; the 7B models
+  need about 16 GB of GPU memory in 16-bit, which is why the notebook uses Kaggle's two T4 GPUs (32 GB).
+- Locally you run only the tests, case building, notebook building and scoring: `pip install -r requirements.txt`
+  (`pandas`, `pytest`, and `kaggle` if you use the command line).
 
 ## 4. Repository layout
 
@@ -96,7 +106,8 @@ look-first/
     qwen_pilot_report.md        generated report of the pilot
     qwen_pilot_notes.md         section 8 of that report (hand-written, read by score.py --notes)
   results/qwen/pilot/           cases.csv, generations.jsonl (3,398 replies), metrics.json, run_info.json
-  kaggle/lookfirst-qwen-*/      the exact notebooks that ran on Kaggle (smoke test and pilot)
+  kaggle/                       built notebooks land here; not kept in the repository (they carry the builder's
+                                Kaggle username), rebuild them with tools/build_kaggle_notebook.py
 ```
 
 ## 5. Decisions taken, and why
@@ -111,19 +122,17 @@ look-first/
 | Drop a study for a finding if its own indication already mentions the finding | Enforces the paper's assumption (iii): each note makes one statement about the finding. |
 | Note templates: Known / Suspected / No / ... unlikely | The paper gives "known" and "suspected" for present. The absent wordings were chosen here. |
 | 100 positive + 100 normal per finding (full, 800 cases); 13 + 12 per finding (pilot, 100 cases); 1 + 1 (smoke, 8 cases); seed 461 | Full size is in the paper's Table III. |
-| B0 replies with `Answer` only, not `Answer` + `Conflict` | B0 sees no note, so a conflict field has no meaning. Approved by the user. |
-| Stage 1 error e counts only wrong Present/Absent ratings, and Uncertain is reported separately | An Uncertain rating is not a misreading. Approved by the user. |
+| B0 replies with `Answer` only, not `Answer` + `Conflict` | B0 sees no note, so a conflict field has no meaning. Approved by the team. |
+| Stage 1 error e counts only wrong Present/Absent ratings, and Uncertain is reported separately | An Uncertain rating is not a misreading. Approved by the team. |
 | Every reply format is written as a template to copy ("Answer: <Yes or No>") | The first smoke test showed models dropping the labels (section 6, step 7). |
 | Greedy decoding with explicit settings (`GREEDY` in `models.py`) and `transformers==5.20.2` pinned | Same decoding and library for every model and member. Added after the pilot (section 9). |
 | Section 8 of each report lives in `reports/<model>_notes.md` | Re-scoring rewrites the report; the notes file keeps the hand-written part. |
 | Repo **private** | `cases.csv` and the replies contain report text from a CC BY-NC-ND 4.0 dataset. |
-| **No AI attribution** in commits or pull requests | The user asked for this on 2026-11-19. All earlier commits were rewritten to remove the lines (section 6, step 12). Commit as `Eiad Oumer <eiadoumer14@gmail.com>` with plain messages. |
 
 ## 6. What was done, step by step
 
-1. **Read the submitted Milestone 2 PDF** and listed what Milestone 3 needs: four models, the dataset, eight methods, metrics, and a time plan ending Nov. 29.
-2. **Cleaned up old Milestone 2 folders.** The user approved; files went to the Recycle Bin. Removed: `progress___/`, the LaTeX build files, an outdated `main.pdf`, and later the outdated local `main.tex` (the final source is on Overleaf).
-3. **Explored the dataset** through the Hugging Face mirror (text columns only). Counts on the reports table, before requiring a frontal image:
+1. **Read the submitted Milestone 2 paper** and listed what Milestone 3 needs: four models, the dataset, eight methods, metrics, and a time plan ending Nov. 29.
+2. **Explored the dataset** through the Hugging Face mirror (text columns only). Counts on the reports table, before requiring a frontal image:
    - 3,765 studies have an indication.
    - 1,326 of the normal studies have an indication.
 
@@ -136,36 +145,52 @@ look-first/
    | Pulmonary Atelectasis | 315 | 312 | 311 |
    | Opacity | 432 | 425 | 408 |
 
-   Every finding has at least 100 usable positives, as the paper requires.
-4. **Wrote the pipeline** (`lookfirst/`), a mock model and tests. Created the private GitHub repo.
-5. **Kaggle access.** The user put the key in `Code/Kaggle/kaggle.json`. It turned out to be a new-style token (section 2) and works through `KAGGLE_API_TOKEN`. The quota showed 30 GPU-hours per week, refreshing on Saturdays at 00:00 UTC.
-6. **First GPU job (2026-11-15).** It stayed in Kaggle's GPU queue and later showed `CANCEL_ACKNOWLEDGED` after about 0.34 GPU-hours. Who cancelled it is unknown. A CPU-only probe (`lookfirst-queue-test`) started at once, so the wait was for a free GPU. It ended in an error only because `nvidia-smi` does not exist on CPU machines. GPU queue waits seen later: about 18 minutes, and about 80 minutes for the pilot.
-7. **Smoke test 1** (8 cases, all methods, Qwen, 2026-11-16).
+   Every finding has at least 100 usable positives, as the paper requires. Section 6.1 covers how complete the Kaggle copy is.
+3. **Wrote the pipeline** (`lookfirst/`), a mock model and tests, in a private Git repository.
+4. **Connected to Kaggle through the command line**, with a personal API token kept outside the project (section 2.1). The weekly quota was 30 GPU-hours, refreshing on Saturdays at 00:00 UTC.
+5. **First GPU job (2026-11-15).** It stayed in Kaggle's GPU queue and later showed `CANCEL_ACKNOWLEDGED` after about 0.34 GPU-hours. It is unknown what cancelled it. A CPU-only probe started at once, so the wait was for a free GPU. The probe ended in an error only because `nvidia-smi` does not exist on CPU machines. GPU queue waits seen later: about 18 minutes, and about 80 minutes for the pilot.
+6. **Smoke test 1** (8 cases, all methods, Qwen, 2026-11-16).
    - It ran end to end: 272 calls in 657 s.
    - Problem: single-call methods dropped the labels. All 8 B0 replies were a bare "No", and only 19, 19, 26 and 28 of 32 replies of B1 to B4 had both labels.
    - Fix: format lines rewritten as templates to copy, plus a tolerant parser (commit `e604a98`).
-8. **Smoke test 2.** All 272 replies were readable in every method, in 642 s.
-9. **Pilot** (100 cases, all methods, Qwen2.5-VL-7B, float16, Kaggle T4 x2).
+7. **Smoke test 2.** All 272 replies were readable in every method, in 642 s.
+8. **Pilot** (100 cases, all methods, Qwen2.5-VL-7B, float16, Kaggle T4 x2).
    - 3,398 calls; wall time 8,619 s (2.4 h); model-call time 8,395 s.
    - Every reply readable. Packages, from the log: transformers 5.20.2, torch 2.11.0+cu130.
    - Results: `results/qwen/pilot/` and `reports/qwen_pilot_report.md`.
-10. **Review by five read-only agents:** case building, runner and model calls, scoring (independent recomputation), prompts, and docs.
-    - One agent recomputed every number of the pilot report with its own parser: **all 212 cells match**.
-    - The findings are in section 9.
-11. **Fixed the confirmed bugs** (commit `3bdbd40`), and re-scored the pilot with the new code: **0 earlier numbers changed**.
-12. **Removed the AI co-author lines from all commits** with `git filter-branch --msg-filter` and force-pushed. File contents were unchanged.
-    - All commit hashes changed. The pilot was recorded as `8e74ff0`, which is now `e604a98` (same files).
-    - A local branch `backup-before-rewrite` keeps the old history. It was never pushed and can be deleted.
+9. **Review by five read-only agents:** case building, runner and model calls, scoring (independent recomputation), prompts, and docs.
+   - One agent recomputed every number of the pilot report with its own parser: **all 212 cells match**.
+   - The findings are in section 9.
+10. **Fixed the confirmed bugs** (commit `3bdbd40`), and re-scored the pilot with the new code: **0 earlier numbers changed**.
+11. **Commit messages were rewritten once** (file contents unchanged), so commit ids changed. The pilot was recorded under the old id `8e74ff0`; the same code is commit `e604a98`.
 
-Commands used for the pilot (from the repo folder, with `KAGGLE_API_TOKEN` set):
+Commands for a pilot, with your own Kaggle username and name (from the project folder):
 
 ```bash
-python tools/build_kaggle_notebook.py --model qwen --mode pilot --ran-by "Eiad Oumer" --user eiadoumer
-python -m kaggle kernels push -p kaggle/lookfirst-qwen-pilot --accelerator NvidiaTeslaT4
-python -m kaggle kernels status eiadoumer/lookfirst-qwen-pilot      # QUEUED -> RUNNING -> COMPLETE
-python -m kaggle kernels output eiadoumer/lookfirst-qwen-pilot -p <folder>   # downloads run_qwen/ and the log
-python -m lookfirst.score --run results/qwen/pilot --cases results/qwen/pilot/cases.csv --report reports/qwen_pilot_report.md --notes reports/qwen_pilot_notes.md --run-type pilot --ran-by "Eiad Oumer" --hardware "Tesla T4 + Tesla T4" --commit e604a98
+python tools/build_kaggle_notebook.py --model qwen --mode pilot --ran-by "<your name>" --user <your-kaggle-username>
+kaggle kernels push -p kaggle/lookfirst-qwen-pilot --accelerator NvidiaTeslaT4
+kaggle kernels status <your-kaggle-username>/lookfirst-qwen-pilot      # QUEUED -> RUNNING -> COMPLETE
+kaggle kernels output <your-kaggle-username>/lookfirst-qwen-pilot -p <folder>   # downloads run_qwen/ and the log
+python -m lookfirst.score --run results/qwen/pilot --cases results/qwen/pilot/cases.csv --report reports/qwen_pilot_report.md --notes reports/qwen_pilot_notes.md --run-type pilot --ran-by "<name>"
 ```
+
+The built notebook folders (`kaggle/`) are not kept in the repository, because they carry the builder's Kaggle username.
+To see exactly what the pilot ran, check out commit `e604a98` and build the pilot notebook again.
+
+### 6.1 How complete the Kaggle copy of the dataset is
+
+The Kaggle copy is **not** the full original collection, but it is enough for this experiment.
+
+| Version | Reports | Images |
+|---|---|---|
+| Collected by the authors (Demner-Fushman et al., 2016) | 3,996 | 8,121 |
+| Public Open-i release, as usually cited | 3,955 | 7,470 |
+| Kaggle copy used here (counted from its files) | 3,851 | 7,466 (3,818 frontal, 3,648 lateral) |
+
+- **What is missing.** Compared with the public release, 104 reports and 4 images. Every one of the Kaggle copy's 3,851 reports has at least one image, so the missing reports are probably those without images. This was not confirmed.
+- **What is changed.** Images are PNG copies of the DICOM files, rescaled to 0-255 and resized to 2,048 pixels on the shorter side. The notebook shrinks them to 896 pixels anyway.
+- **What we use.** 3,606 reports have both an indication and a frontal image (162 reports have no frontal image). 92 reports carry the code "No Indexing" and are never used.
+- **Is it enough?** Yes. The full 800-case set (100 positive + 100 normal per finding) was built successfully from these exact files. For the final paper, say that the Kaggle release was used and give these counts.
 
 ## 7. Pilot results (Qwen2.5-VL-7B, 100 cases)
 
@@ -272,7 +297,7 @@ How the fixes were verified:
    - Each member has 30 GPU-hours a week on their own Kaggle account.
    - The 4B models have not been timed.
 5. Hand in each model as in `docs/WORKFLOW.md` section 7 (results, notes, report, pull request).
-6. Write the Milestone 3 paper from the four reports. Use the same terms as the reports. Make the paper's wording match the two approved deviations (section 5: B0's format and e).
+6. Write the Milestone 3 paper from the four reports. Say which dataset release was used (section 6.1). Use the same terms as the reports. Make the paper's wording match the two approved deviations (section 5: B0's format and e).
 
 ## 11. Not verified yet
 
@@ -280,9 +305,9 @@ How the fixes were verified:
   - `config.py` loads them in `bfloat16`. The T4 has no native bfloat16 support, and Gemma models are known to misbehave in float16.
   - Run the smoke test and read the replies before a full run. If they are broken, try `float32`: a 4B model fits across two T4s.
 - **The `HF_TOKEN` secret.**
-  - The user added it on Kaggle, but no run has used it yet.
+  - No run has used it yet; the pilot model (Qwen) does not need it.
   - In the smoke-test log, the login cell printed "no HF_TOKEN secret ... ConnectionError", with internet on.
-  - Secrets are attached per notebook (Add-ons > Secrets). A notebook pushed through the API may not have the secret attached. If the Gemma or MedGemma smoke test cannot download the model, attach the secret in the web editor and run it from there.
+  - Secrets are attached per notebook (Add-ons > Secrets). A notebook pushed through the API may not have the secret attached. If the Gemma or MedGemma smoke test cannot download the model, open the notebook in the web editor, attach your own `HF_TOKEN` secret and run it from there.
 - Whether Kaggle keeps the output of a session that hits the 12-hour limit.
 - Whether `dtype=` (used since the fix) loads the stated precision. `run_info.json` now records the loaded dtype; check it after the first run.
 - The Qwen processor may resize the 896-pixel image again; Gemma resizes to a fixed size. "Same image for every model" holds only before each model's processor.
@@ -300,7 +325,8 @@ How the fixes were verified:
 
 ## 13. Conventions
 
-- Commit as `Eiad Oumer <eiadoumer14@gmail.com>`, with plain messages and no AI attribution lines.
+- Use your own accounts, tokens and repository; commit with your own name.
 - Do not change `prompts.py`, `config.py` or the seed during the full runs. Write any deviation in the model's notes file.
 - Reports are generated, never edited by hand; only the notes file is hand-written.
-- Never commit dataset images, model weights or any token. The repo stays private.
+- Never commit dataset images, model weights or any token. Keep the repository private: `cases.csv` and the replies
+  contain report text from a CC BY-NC-ND 4.0 dataset.

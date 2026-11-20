@@ -1,15 +1,17 @@
 # Setup guide (one page)
 
-Every team member does the same steps. The models never run on your laptop: they run on Kaggle's free GPUs.
-Locally you only need Git and Python 3.10 or newer, to run the tests, build notebooks and score results.
+Every team member does the same steps, **with their own accounts**. Nobody uses another member's accounts, tokens,
+notebooks or repositories. The models never run on your laptop: they run on Kaggle's free GPUs. Locally you only
+need Git and Python 3.10 or newer, to run the tests, build notebooks and score results.
 
 ## 1. Accounts (10 minutes, once)
 
 | What | Where | Why |
 |---|---|---|
-| GitHub access | ask Eiad to add you to `eiadoumer/look-first` (private) | the code, prompts and reports |
-| Kaggle account, **phone verified** | kaggle.com > Settings > Phone Verification | GPU and internet are locked until verified |
-| Hugging Face account | huggingface.co/join | only if you run Gemma 3 or MedGemma |
+| Project files | the folder you were given; keep your work in your own or your team's **private** Git repository | the code, prompts and reports |
+| Your own Kaggle account, **phone verified** | kaggle.com > Settings > Phone Verification | GPU and internet are locked until verified |
+| Your own Hugging Face account | huggingface.co/join | only if you run Gemma 3 or MedGemma |
+| Kaggle API token (optional) | kaggle.com > Settings > API, or `kaggle auth login` | only to push notebooks from the command line; see `docs/HANDOVER.md` section 2.1 |
 
 ## 2. Model access
 
@@ -20,13 +22,14 @@ Locally you only need Git and Python 3.10 or newer, to run the tests, build note
 | Qwen2.5-VL-7B (`qwen`) | `Qwen/Qwen2.5-VL-7B-Instruct` | nothing |
 | Lingshu-7B (`lingshu`) | `lingshu-medical-mllm/Lingshu-7B` | nothing |
 
-For the two Google models, create a token at huggingface.co > Settings > Access Tokens (type **Read**).
-You will paste it into Kaggle in step 4. Never put a token in the code or in GitHub.
+For the two Google models, create your own token at huggingface.co > Settings > Access Tokens (type **Read**).
+You will add it to your Kaggle notebook as a secret in step 4. Never put a token in the code or in Git.
 
-## 3. Get the code
+## 3. Set up the code
+
+From the project folder you were given:
 
 ```bash
-git clone https://github.com/eiadoumer/look-first.git
 cd look-first
 pip install -r requirements.txt
 python -m pytest tests

@@ -19,3 +19,6 @@ images/
 # locally built case files; the cases of a real run are kept with its results
 cases*.csv
 !results/**/cases.csv
+
+# built notebooks carry the builder's Kaggle username; rebuild them with tools/build_kaggle_notebook.py
+kaggle/

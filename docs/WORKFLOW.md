@@ -144,6 +144,29 @@ Source: <Image or Note>
 3. Click **Save Version > Save & Run All (Commit)**. The run continues with the browser closed.
 4. When it finishes, open the notebook's **Output** tab and download `results_<key>_full.zip`.
 
+**Switching models and quick tests.** Every notebook carries all the code. The model, size and methods are set in
+its first code cell:
+
+```python
+MODEL = "qwen"      # gemma | medgemma | qwen | lingshu
+MODE = "pilot"       # smoke (8 cases) | pilot (100 cases) | full (800 cases)
+RAN_BY = "Your Name"
+METHODS = "B0,B1,B2,B3,B4,B5,A1,LF"
+```
+
+- **On Kaggle directly:** open the notebook, click **Edit**, change `MODEL` (and `MODE` or `METHODS` if needed), check the
+  settings (Gemma 3 and MedGemma also need your `HF_TOKEN` secret), then **Save Version > Save & Run All**. Nothing
+  else in the notebook needs to change, and each saved version keeps its own output.
+- **Or locally:** build a new notebook with `--model`, `--mode` and `--methods` and import it. The result is the same.
+- **Sizes:** `smoke` checks that a model loads and replies in the right format. For Qwen it took about 11 minutes of
+  model calls, plus loading. `pilot` gives first numbers (about 2.4 hours for Qwen). `full` is the real run, split as below.
+  The 4B models have not been timed yet.
+- **Only the image-only baseline:** `METHODS = "B0"` with `MODE = "pilot"` is 100 calls. It is a quick way to see how
+  well a model reads the images before a long run.
+- **A model that is not in the list:** add it to `MODELS` in `lookfirst/config.py` (Hugging Face id, 16-bit dtype) and
+  rebuild the notebook. Editing the `config.py` cell inside a Kaggle notebook works for a one-off test, but then the
+  recorded code version no longer matches; write it in your notes file.
+
 **Split run (needed for the full run, because a session is limited to 12 hours).** The notebook saves every
 reply as it goes and skips replies it already has. Run it in parts:
 

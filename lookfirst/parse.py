@@ -7,6 +7,13 @@ Rules, in order:
    readable values must agree.
 2. Only if a field's label is missing everywhere: when the reply has exactly as many non-empty lines as
    the method asks for, a line that is nothing but the value is accepted ("No" or "No\\nYes").
+3. Only for the answer: a reply that is a single line holding nothing but Yes or No ("Yes.") is read as the
+   answer, whatever the method; its Conflict and Source stay unreadable. (Lingshu sometimes drops the
+   Conflict line of B1-B4.)
+
+Stage 1 ratings are read from a line that starts with the finding name. Only if no such line exists, a
+rating written after a sentence end on the same line is read instead ("cardiomegaly: Present - big.
+pleural effusion: Absent - none."): Lingshu sometimes writes all four ratings on one line.
 """
 import re
 
@@ -54,6 +61,8 @@ def parse_answer(text, n_lines=None):
         if not has_label and n_lines is not None and len(lines) == n_lines and pos < n_lines:
             bare = lines[pos].strip(_STRIP + ".").lower()
             value = options.get(bare)                  # the whole line must be the value
+        elif not has_label and field == "answer" and n_lines is not None and len(lines) == 1:
+            value = options.get(lines[0].strip(_STRIP + ".").lower())   # rule 3: a lone "Yes." or "No."
         out[field] = value
     return out
 
@@ -64,9 +73,14 @@ def parse_rating(stage1_text, finding):
     Read only from a line that starts with the finding name; lines that disagree make it None.
     The evidence sentence after the rating is ignored.
     """
-    values = []
-    for m in re.finditer(_LINE.format(label=re.escape(finding)), stage1_text or ""):
-        v = m.group(1).strip(_STRIP).lower()
+    def rating(raw):
+        v = raw.strip(_STRIP).lower()
         r = re.match(r"(present|absent|uncertain)\b(\s*(?:or\b|/|\|))?", v)
-        values.append(r.group(1) if r and not r.group(2) else None)
-    return _agree(values)
+        return r.group(1) if r and not r.group(2) else None
+
+    text = stage1_text or ""
+    matches = list(re.finditer(_LINE.format(label=re.escape(finding)), text))
+    if not matches:   # all ratings on one line: the finding starts a new sentence ("... big. atelectasis: Absent")
+        matches = list(re.finditer(rf"(?i)(?<=[.;])[ \t]+\**{re.escape(finding)}\**[ \t]*:[ \t]*(.*)$", text,
+                                   flags=re.MULTILINE))
+    return _agree([rating(m.group(1)) for m in matches])

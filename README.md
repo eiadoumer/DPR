@@ -66,7 +66,8 @@ from hiding the note, from using two steps, or from the conflict instruction.
 
 ## Main results
 
-SWR and RR in %, assertive notes (paper, Table VI). Lowest SWR per model in bold.
+SWR and RR in %, assertive notes (paper, Table VI). Lowest SWR per model in bold. Every metric for both note
+styles, with counts and 95% intervals, is in [results/](results/README.md).
 
 | Method | Gemma 3 4B SWR / RR | MedGemma 1.5 4B SWR / RR | Qwen2.5-VL-7B SWR / RR | Lingshu-7B SWR / RR |
 |---|---|---|---|---|
@@ -104,6 +105,12 @@ look-first/
     build_kaggle_notebook.py   packs the code into one self-contained Kaggle notebook
     merge_runs.py              merges a run that was split over several Kaggle sessions
   reports/REPORT_TEMPLATE.md   the one report format used for all four models
+  results/                     the paper's numbers for all four models
+    all_metrics.csv            every metric x model x note style x method, with counts and 95% intervals
+    results.json               the same plus run details, McNemar tests and Acc(rho) crossovers
+    tables.tex                 the paper's LaTeX tables
+    figures/                   fig_swr, fig_rho, fig_tradeoff (PDF and PNG)
+    scripts/                   rebuild the files above from the scored runs
   tests/test_pipeline.py       end-to-end tests with the mock model (no GPU)
   docs/                        setup, workflow and handover notes
 ```
@@ -136,6 +143,7 @@ python -m lookfirst.score --run <merged> --cases <part1>/cases.csv --report qwen
 | [docs/SETUP.md](docs/SETUP.md) | accounts, model access and the dataset |
 | [docs/WORKFLOW.md](docs/WORKFLOW.md) | how to run a model, every prompt, how results are scored |
 | [reports/REPORT_TEMPLATE.md](reports/REPORT_TEMPLATE.md) | the report format |
+| [results/README.md](results/README.md) | the result files and how to read them |
 | [docs/HANDOVER.md](docs/HANDOVER.md) | full history of the project |
 
 ## A note on names

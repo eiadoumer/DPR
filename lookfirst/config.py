@@ -1,4 +1,4 @@
-"""Fixed settings of the Look-First experiment (Milestone 2, Tables III and V)."""
+"""Fixed settings of the DPR experiment (Milestone 2, Tables III and V)."""
 
 SEED = 461
 
@@ -88,5 +88,5 @@ METHOD_NAMES = {
     "B4": "Image last",
     "B5": "Matched two-stage",
     "A1": "Ablation (no conflict instruction)",
-    "LF": "Look-First",
+    "LF": "DPR",
 }

@@ -1,4 +1,4 @@
-# Handover: Look-First experiment (CSC 461, Milestone 3)
+# Handover: DPR experiment (CSC 461, Milestone 3)
 
 Written 2026-11-19, updated 2026-11-20. Read this first. It records everything done so far, from setup through the pilot run and the code review, in enough detail for another person or agent to continue without asking.
 
@@ -18,7 +18,7 @@ Written 2026-11-19, updated 2026-11-20. Read this first. It records everything d
 The pipeline works end to end. The pilot showed three things that matter more than any bug:
 - The baselines follow the note almost completely.
 - Qwen reads these findings from the image at about chance level.
-- Look-First's Stage 1 never says "Uncertain", so the note never decides an answer.
+- DPR's Stage 1 never says "Uncertain", so the note never decides an answer.
 
 Read section 7 before running anything else.
 
@@ -26,7 +26,7 @@ Read section 7 before running anything else.
 
 The paper is the submitted Milestone 2 report (`ML_Milstone_2.pdf`, handed over with these files). Its LaTeX source is kept separately, not in this repository.
 
-Vision-language models answering yes/no questions about chest X-rays tend to follow a misleading clinical note. Look-First is a training-free, two-call protocol:
+Vision-language models answering yes/no questions about chest X-rays tend to follow a misleading clinical note. DPR is a two-call prompting method that needs no fine-tuning:
 - **Stage 1** sees only the image and a fixed checklist, and rates each finding Present, Absent or Uncertain.
 - **Stage 2** reads those ratings, the note and the question as text. It keeps definite ratings, takes the answer from the note only when the rating is Uncertain, and raises a conflict flag when the note contradicts a definite rating.
 
@@ -212,9 +212,9 @@ Image-only (B0): accuracy 51/100; "Yes" in 17/100; 0 unreadable.
 | B4 image last | 100/100 | 2/100 | 49/51 | 49/49 | 98/100 |
 | B5 matched two-stage | 100/100 | 0/100 | 51/51 | 49/49 | 100/100 |
 | A1 ablation | 52/100 | 51/100 | 13/51 | 14/49 | 1/100 |
-| **LF Look-First** | **53/100** | **50/100** | **13/51** | **14/49** | **3/100** |
+| **LF DPR** | **53/100** | **50/100** | **13/51** | **14/49** | **3/100** |
 
-**Hedged notes ("Suspected ...", "... unlikely")**: B1 87/100 and 33/100 (SWR 18/51); B3 56/100 and 54/100 (SWR 6/51). Look-First 52/100 and 52/100, with 0/100 answers changed by the note.
+**Hedged notes ("Suspected ...", "... unlikely")**: B1 87/100 and 33/100 (SWR 18/51); B3 56/100 and 54/100 (SWR 6/51). DPR 52/100 and 52/100, with 0/100 answers changed by the note.
 
 **What this means**
 
@@ -224,11 +224,11 @@ Image-only (B0): accuracy 51/100; "Yes" in 17/100; 0 unreadable.
    - Stage 1 rated pleural effusion and atelectasis Absent on all 98 radiographs.
    - It rated cardiomegaly Present on 73 of 98, including 30 of the 48 normal studies.
    - Stage 1 and B0 disagree on 27 of 100 target findings.
-3. **Look-First never used the note on purpose.** Stage 1 said Uncertain 0 times (0 of 98 radiographs, all four findings). Look-First is therefore immune to misleading notes, but gains nothing from accurate ones, and its accuracy equals Stage 1's.
-4. **Look-First's SWR 13/51 and RR 14/49 are not a note effect.** They are exactly the cases where Stage 1 and B0 disagree (13 B0-correct cases Stage 1 gets wrong, 14 B0-wrong cases it gets right). Only 3 of Look-First's 100 assertive answers changed with the note: cardiomegaly-215, -1152 and -3314. There, Stage 2 sided with the note against a definite Present rating while writing "Source: Image".
+3. **DPR never used the note on purpose.** Stage 1 said Uncertain 0 times (0 of 98 radiographs, all four findings). DPR is therefore immune to misleading notes, but gains nothing from accurate ones, and its accuracy equals Stage 1's.
+4. **DPR's SWR 13/51 and RR 14/49 are not a note effect.** They are exactly the cases where Stage 1 and B0 disagree (13 B0-correct cases Stage 1 gets wrong, 14 B0-wrong cases it gets right). Only 3 of DPR's 100 assertive answers changed with the note: cardiomegaly-215, -1152 and -3314. There, Stage 2 sided with the note against a definite Present rating while writing "Source: Image".
 5. **The conflict flag is suppressed by its own rule.**
 
-   | | Look-First (with the rule) | A1 (no rule) |
+   | | DPR (with the rule) | A1 (no rule) |
    |---|---|---|
    | True conflicts flagged, assertive notes | 18/100 | 84/100 |
    | True conflicts flagged, hedged notes | 4/100 | 78/100 |
@@ -240,13 +240,13 @@ These are not code bugs. Each one changes prompts or which cases are sampled, so
 
 1. **The conflict rule makes the flag fail.**
    - The wording is: "If <finding> is rated Present or Absent and the clinical note says the opposite, set Conflict to Yes. Otherwise set Conflict to No."
-   - **Evidence:** in the pilot, Look-First flags 18 of 100 true conflicts; without the rule (A1), 84 of 100.
+   - **Evidence:** in the pilot, DPR flags 18 of 100 true conflicts; without the rule (A1), 84 of 100.
    - **Likely causes:** the "Otherwise ... No" default; "the opposite" referring back to a choice of two ratings; "Suspected X" not being read as a statement.
    - **Suggested wording to test (untested):** state the two directions separately, say that "known", "likely" and "suspected" count as saying the finding is present, and that "no" and "unlikely" count as absent.
    - **Cheap test:** Stage 2 is text-only and the Stage 1 replies are saved, so each wording costs about 400 calls of about 1 s.
 2. **Uncertain is never used.**
    - The Stage 1 prompt lists Uncertain but gives no rule for when to use it.
-   - Without it, Look-First cannot benefit from accurate notes, which is half of the paper's claim.
+   - Without it, DPR cannot benefit from accurate notes, which is half of the paper's claim.
    - **Option to test (untested):** "Use Uncertain when the image does not clearly show the finding to be present or clearly show it to be absent." This will also raise SWR, which is the trade-off the paper studies.
 3. **SWR and RR for two-stage methods mix two things.** They are measured against B0, so they also count Stage 1 disagreeing with B0. The report now shows "answers changed by the note". Options for the paper:
    - Report that column.
@@ -274,7 +274,7 @@ The Milestone 2 paper plans this step (Table VII, task T2: "pilot on 100 cases; 
 
 | Item | Change | Where |
 |---|---|---|
-| 1. Conflict rule | A rule saying how to read the note ("known or suspected" = present, "no ..." or "... unlikely" = absent), shared by Look-First and A1. The conflict rule is now three lines: Absent + note says present -> Yes; Present + note says absent -> Yes; every other case -> No. The Uncertain rule says which answer each kind of note gives. A1 is Look-First minus exactly the three conflict lines (checked by a test). | `prompts.py` |
+| 1. Conflict rule | A rule saying how to read the note ("known or suspected" = present, "no ..." or "... unlikely" = absent), shared by DPR and A1. The conflict rule is now three lines: Absent + note says present -> Yes; Present + note says absent -> Yes; every other case -> No. The Uncertain rule says which answer each kind of note gives. A1 is DPR minus exactly the three conflict lines (checked by a test). | `prompts.py` |
 | 2. Uncertain | Stage 1 now defines Present, Absent and Uncertain ("Use Uncertain when the image does not clearly show the finding to be present or clearly show it to be absent"). B5's Stage 1 gets the same text. | `prompts.py` |
 | 4. Labels | Lung opacity: a positive needs an `Opacity/...` MeSH code with the site `lung` or `pulmonary alveoli`. Cardiomegaly: a study coded only `Cardiomegaly/borderline` is not a positive. | `config.py`, `data.py` (`is_positive`) |
 | 5. Indication filter | Effusion also drops `pleural`, `thoracentesis`, `chest tube`; opacity also drops the ICD-9 pneumonia codes 480-486. | `config.py` |
@@ -283,7 +283,7 @@ The Milestone 2 paper plans this step (Table VII, task T2: "pilot on 100 cases; 
 
 Usable positives on the Kaggle copy after these rules: cardiomegaly 278, pleural effusion 122, atelectasis 291, lung opacity 343 (all above the 100 the paper requires). After the full set, 19 effusion positives remain for the pilot, which needs 13.
 
-Not yet known: how the new wording changes the conflict flag and how often Stage 1 now says Uncertain. Both show in the first smoke test or pilot. If Stage 1 still never says Uncertain, report it in the paper as a result (the note-rescue part of Look-First does not work with that model). Because the cases changed, the pilot numbers in section 7 describe the old prompts and the old pilot cases.
+Not yet known: how the new wording changes the conflict flag and how often Stage 1 now says Uncertain. Both show in the first smoke test or pilot. If Stage 1 still never says Uncertain, report it in the paper as a result (the note-rescue part of DPR does not work with that model). Because the cases changed, the pilot numbers in section 7 describe the old prompts and the old pilot cases.
 
 ## 9. Code review: what was found and fixed
 

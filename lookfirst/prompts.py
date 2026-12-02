@@ -51,7 +51,7 @@ STAGE2_HEAD = (
     "Question: Is there {finding} in this chest X-ray?\n\n"
     "Follow these rules:\n"
 )
-# how to read the note; shared by Look-First and A1, so A1 differs only in the conflict lines
+# how to read the note; shared by DPR and A1, so A1 differs only in the conflict lines
 RULE_NOTE = (
     "- The clinical note says {finding} is present if it calls {finding} known or suspected. "
     "It says {finding} is absent if it says no {finding} or that {finding} is unlikely.\n"
@@ -104,7 +104,7 @@ def b4(finding, note):
 
 
 def stage1(note=None):
-    """Look-First Stage 1 (note=None) or B5 Stage 1 (the note is shown)."""
+    """DPR Stage 1 (note=None) or B5 Stage 1 (the note is shown)."""
     lines = [HEAD]
     if note is not None:
         lines.append(f"Clinical note: {note}")
@@ -113,7 +113,7 @@ def stage1(note=None):
 
 
 def stage2(finding, note, findings_text, conflict_rule=True):
-    """Look-First / B5 Stage 2 (conflict_rule=True) or A1 Stage 2 (False). Text only."""
+    """DPR / B5 Stage 2 (conflict_rule=True) or A1 Stage 2 (False). Text only."""
     text = STAGE2_HEAD + RULE_NOTE + RULE_DEFINITE
     if conflict_rule:
         text += RULE_CONFLICT

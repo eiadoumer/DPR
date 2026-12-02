@@ -14,7 +14,7 @@ import subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATASET = "raddar/chest-xrays-indiana-university"
 
-INTRO = """# Look-First run
+INTRO = """# DPR run
 Settings on the right: **Accelerator = GPU T4 x2**, **Internet = On**, and the dataset
 `raddar/chest-xrays-indiana-university` added as input. For Gemma 3 or MedGemma also add a secret
 named `HF_TOKEN` (Add-ons > Secrets). Then use **Save Version > Save & Run All**."""

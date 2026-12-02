@@ -253,7 +253,7 @@ def render(res, methods, template, extra):
         for f, d in res["per_finding"].items():
             if "B1" in d and "LF" in d:
                 rows.append([f, show(d["B1"]["swr"]), show(d["LF"]["swr"]), show(d["B1"]["rr"]), show(d["LF"]["rr"])])
-        return table(["Finding", "SWR, B1", "SWR, Look-First", "RR, B1", "RR, Look-First"], rows)
+        return table(["Finding", "SWR, B1", "SWR, DPR", "RR, B1", "RR, DPR"], rows)
 
     def comparison_table():
         A, H = M["assertive"], M["hedged"]
@@ -268,11 +268,11 @@ def render(res, methods, template, extra):
                          "A1": "Does the conflict instruction protect answers?"}
             for m, q in questions.items():
                 if m in A:
-                    rows.append([f"Look-First vs. {m}", q,
-                                 f"Look-First minus {m}: SWR {pp(lf['swr'], A[m]['swr'])}, RR {pp(lf['rr'], A[m]['rr'])}"])
+                    rows.append([f"DPR vs. {m}", q,
+                                 f"DPR minus {m}: SWR {pp(lf['swr'], A[m]['swr'])}, RR {pp(lf['rr'], A[m]['rr'])}"])
             rows.append(["General vs. medical", "Are medical models swayed more by notes?",
                          f"This model ({info['group']}): B1 SWR {show(A['B1']['swr']) if 'B1' in A else NA}, "
-                         f"Look-First SWR {show(lf['swr'])}. Compare with the report of its paired model."])
+                         f"DPR SWR {show(lf['swr'])}. Compare with the report of its paired model."])
             for m in ("B1", "LF"):
                 if m in A:
                     rows.append([f"Assertive vs. hedged ({m})", "Do hedged notes do less harm?",
@@ -280,7 +280,7 @@ def render(res, methods, template, extra):
             if "LF" in T["assertive"]:
                 x = T["assertive"]["LF"]
                 rows.append(["Conflict flag vs. d", "Does the flag follow the rule?",
-                             f"Look-First flag: F1 {pct(x['f1'])}, precision {show(x['precision'])}, "
+                             f"DPR flag: F1 {pct(x['f1'])}, precision {show(x['precision'])}, "
                              f"recall {show(x['recall'])}"])
         return table(["Comparison", "Question it answers", "Result"], rows)
 

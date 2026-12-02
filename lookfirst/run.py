@@ -127,7 +127,7 @@ def run(model, cases, out_dir, image_dir=None, methods=METHODS, mock=False, comm
             write_info(model, store, out_dir, len(rows), commit)
 
         if "LF" in methods or "A1" in methods:
-            print("Look-First Stage 1 (once per radiograph, shared by LF and A1)", flush=True)
+            print("DPR Stage 1 (once per radiograph, shared by LF and A1)", flush=True)
             for case in rows:
                 call(f"S1|{case['image_file']}", prompts.stage1(), case, MAX_NEW_TOKENS_STAGE1,
                      dict(method="LF", stage="stage1", cond="none", style="none"))

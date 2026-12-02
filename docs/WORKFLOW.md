@@ -15,8 +15,8 @@ brackets, for the pilot (100 cases).
 | B2 | B1 + instruction to prioritize the image | 4 | 3,200 (400) |
 | B3 | B1 + instruction to trust the image in a conflict | 4 | 3,200 (400) |
 | B4 | B1 with the image after the text | 4 | 3,200 (400) |
-| LF | Look-First: Stage 1 once per radiograph, Stage 2 per note | at most 1 + 4 | at most 800 + 3,200 (100 + 400) |
-| A1 | Look-First without the conflict instruction (reuses Stage 1) | 4 | 3,200 (400) |
+| LF | DPR: Stage 1 once per radiograph, Stage 2 per note | at most 1 + 4 | at most 800 + 3,200 (100 + 400) |
+| A1 | DPR without the conflict instruction (reuses Stage 1) | 4 | 3,200 (400) |
 | B5 | Two stages, but Stage 1 also sees the note | 4 + 4 | 6,400 (800) |
 | | **Total** | | **at most 27,200 (3,400)** |
 
@@ -105,7 +105,7 @@ Conflict: <Yes or No>
 
 **B4**: the B1 text first, then `[IMAGE]` last.
 
-**Look-First Stage 1** (image only; the note and the question are not shown)
+**DPR Stage 1** (image only; the note and the question are not shown)
 ```
 [IMAGE]
 You are reading a frontal chest X-ray.
@@ -119,7 +119,7 @@ Write one line per finding and nothing else.
 
 **B5 Stage 1**: the same, with `Clinical note: <note>` added right after `You are reading a frontal chest X-ray.`
 
-**Look-First Stage 2** (text only, no image; `<findings>` is the Stage 1 reply, unchanged)
+**DPR Stage 2** (text only, no image; `<findings>` is the Stage 1 reply, unchanged)
 ```
 You are answering a question about a chest X-ray. You cannot see the image. You are given the findings that were read from the image earlier, and the clinical note.
 
@@ -144,8 +144,8 @@ Conflict: <Yes or No>
 Source: <Image or Note>
 ```
 
-**B5 Stage 2**: identical to Look-First Stage 2, fed with the B5 Stage 1 reply.
-**A1 Stage 2**: Look-First Stage 2 without the three Conflict rules; every other line is the same.
+**B5 Stage 2**: identical to DPR Stage 2, fed with the B5 Stage 1 reply.
+**A1 Stage 2**: DPR Stage 2 without the three Conflict rules; every other line is the same.
 
 ## 5. Running a model
 

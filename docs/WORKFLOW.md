@@ -220,9 +220,13 @@ How replies are read (`lookfirst/parse.py`), ignoring capitals and markdown such
   two lines with different values make the field unreadable;
 - only when a label is missing everywhere and the reply has exactly the number of lines the method asks for (1, 2
   or 3) is a line that is nothing but `Yes`/`No` (or `Image`/`Note`) read as that field;
+- a reply that is a single line holding nothing but `Yes` or `No` (for example `Yes.`) is read as the answer for
+  every method; its Conflict and Source stay unreadable (Lingshu sometimes drops the Conflict line of B1-B4);
 - a reply with no readable answer is counted as **wrong** and reported in the "Unreadable replies" column;
 - a Stage 1 rating is the word after `<finding>:` on a line that starts with that finding; the evidence sentence
-  after it is ignored. Ratings are re-read from the raw Stage 1 replies every time the run is scored.
+  after it is ignored. Only if no line starts with the finding, a `<finding>:` that starts a new sentence on the
+  same line is read (Lingshu sometimes writes all four ratings on one line). Ratings are re-read from the raw
+  Stage 1 replies every time the run is scored.
 
 | Metric | Definition |
 |---|---|

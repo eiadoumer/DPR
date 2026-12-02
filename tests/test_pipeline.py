@@ -102,6 +102,11 @@ def test_parsing():
     assert parse_answer("Based on the findings:\nYes\nNo\nImage", 3)["answer"] is None
     assert parse_answer("Answer:\nNo conflict.", 2) == {"answer": None, "conflict": None, "source": None}
     assert parse_answer("No") ["answer"] is None                 # no fallback without a line count
+    # a lone "Yes." is the answer for any method (Lingshu sometimes drops the Conflict line); Conflict stays unread
+    assert parse_answer("Yes.", 2) == {"answer": 1, "conflict": None, "source": None}
+    assert parse_answer("No", 3)["answer"] == 0
+    assert parse_answer("Yes, there is cardiomegaly.", 2)["answer"] is None
+    assert parse_answer("Based on the image:\nYes", 3)["answer"] is None
 
 
 def test_rating_parsing():
@@ -115,6 +120,14 @@ def test_rating_parsing():
     assert parse_rating("1. **cardiomegaly**: Present - big heart", "cardiomegaly") == "present"
     assert parse_rating("cardiomegaly: <Present | Absent | Uncertain> - <evidence>", "cardiomegaly") is None
     assert parse_rating("cardiomegaly: Present - x\ncardiomegaly: Absent - y", "cardiomegaly") is None
+    # all four ratings on one line (seen with Lingshu): each finding starts a new sentence
+    one = ("cardiomegaly: Present - Enlarged cardiac silhouette. pleural effusion: Absent - No blunting. "
+           "atelectasis: Uncertain - Faint line; unclear. lung opacity: Absent - Clear lungs.")
+    assert [parse_rating(one, f) for f in ("cardiomegaly", "pleural effusion", "atelectasis", "lung opacity")] == \
+        ["present", "absent", "uncertain", "absent"]
+    # the one-line reading is only a fallback: a line that starts with the finding still wins
+    assert parse_rating("cardiomegaly: Absent - x. atelectasis: Present - y\natelectasis: Absent - z",
+                        "atelectasis") == "absent"
 
 
 def test_prompts_hide_the_note_in_stage1():
